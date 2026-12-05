@@ -70,19 +70,23 @@ clinical notes, treatment plans and payments.
 
    Run `db:generate` again every time the Prisma schema changes.
 
-5. Start the client:
+5. Start the API and the client:
 
    ```bash
    npm run dev
    ```
 
-   The client runs on http://localhost:5173.
+   The client runs on http://localhost:5173 and the API on http://localhost:4000. In
+   development the client sends every `/api` request through the Vite proxy, so it never
+   needs the API URL.
 
 ## Scripts
 
 | Command                | Description                             |
 | ---------------------- | --------------------------------------- |
-| `npm run dev`          | Start the client                        |
+| `npm run dev`          | Start the API and the client            |
+| `npm run dev:server`   | Start only the API                      |
+| `npm run dev:client`   | Start only the client                   |
 | `npm run build`        | Build the client                        |
 | `npm run preview`      | Preview the client build                |
 | `npm run lint`         | Lint every workspace                    |
