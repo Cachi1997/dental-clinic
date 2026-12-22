@@ -1,4 +1,6 @@
+export * from './chairs'
 export * from './common'
 export * from './insurers'
 export * from './patients'
 export * from './phone'
+export * from './practitioners'

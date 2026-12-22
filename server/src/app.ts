@@ -1,9 +1,11 @@
 import express, { type ErrorRequestHandler } from 'express'
 import cors from 'cors'
 import { prisma } from './prisma'
+import { chairsRouter } from './modules/chairs/chairs.routes'
 import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
 import { patientsRouter } from './modules/patients/patients.routes'
+import { practitionersRouter } from './modules/practitioners/practitioners.routes'
 
 export const app = express()
 
@@ -13,6 +15,8 @@ app.use(express.json())
 app.use('/api/insurers', insurersRouter)
 app.use('/api/insurers/:insurerId/plans', plansRouter)
 app.use('/api/patients', patientsRouter)
+app.use('/api/practitioners', practitionersRouter)
+app.use('/api/chairs', chairsRouter)
 
 app.get('/api/health', async (_req, res) => {
   try {

@@ -22,7 +22,7 @@ const { prisma } = await import('../prisma')
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE patients, insurance_plans, insurers RESTART IDENTITY CASCADE`,
+    `TRUNCATE patients, insurance_plans, insurers, practitioners, chairs RESTART IDENTITY CASCADE`,
   )
 })
 

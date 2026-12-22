@@ -1,15 +1,13 @@
 import { z } from 'zod'
 import {
-  documentTypes,
   idSchema,
   optionalDate,
   optionalId,
   optionalText,
   requiredText,
 } from './common'
+import { documentFields, hasValidDocument, invalidDocument } from './documents'
 import { requiredPhone } from './phone'
-
-const DOCUMENT_NUMBER_REQUIRED = 'El número de documento es obligatorio'
 
 // Today in Argentina as 'YYYY-MM-DD', also when the server runs in UTC. The
 // Swedish locale writes dates in that format.
@@ -22,14 +20,7 @@ const today = () =>
 const patientFields = z.object({
   firstName: requiredText('El nombre es obligatorio'),
   lastName: requiredText('El apellido es obligatorio'),
-  documentType: z.enum(documentTypes, 'Elegí un tipo de documento válido'),
-  // Dots and spaces are dropped and letters uppercased, so "30.123.456" is
-  // stored as "30123456" and the passport "aab123" as "AAB123". The unique
-  // index can then catch duplicates written in different ways.
-  documentNumber: z
-    .string(DOCUMENT_NUMBER_REQUIRED)
-    .transform((value) => value.replace(/[.\s]/g, '').toUpperCase())
-    .pipe(z.string().min(1, DOCUMENT_NUMBER_REQUIRED)),
+  ...documentFields,
   birthDate: optionalDate,
   phone: requiredText('El teléfono es obligatorio'),
   email: optionalText.pipe(z.email('El email no es válido').nullable()),
@@ -49,11 +40,7 @@ export const draftPatientSchema = patientFields
       message: 'La fecha de nacimiento no puede ser futura',
     }),
   })
-  .refine(
-    (patient) =>
-      patient.documentType !== 'DNI' || /^\d+$/.test(patient.documentNumber),
-    { message: 'El DNI solo puede tener números', path: ['documentNumber'] },
-  )
+  .refine(hasValidDocument, invalidDocument)
   .refine(
     (patient) =>
       patient.insurancePlanId === null || patient.memberNumber !== null,
