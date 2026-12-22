@@ -12,7 +12,7 @@ clinical notes, treatment plans and payments.
 
 | Layer    | Tools                                                               |
 | -------- | ------------------------------------------------------------------- |
-| Client   | React 19, Vite, TypeScript                                          |
+| Client   | React 19, Vite, TypeScript, TanStack Query                          |
 | Server   | Express 5, Prisma 7                                                 |
 | Database | PostgreSQL 18                                                       |
 | Shared   | Zod schemas used by client and server                               |
@@ -104,6 +104,8 @@ Database scripts live in the `server` workspace:
 | `npm run db:migrate:test --workspace server` | Apply the migrations to the test database |
 
 ## Testing
+
+The client tests need no setup: `npm test --workspace client` runs them on their own.
 
 The server tests call the real API against a separate PostgreSQL database, so your
 development data is never touched.
