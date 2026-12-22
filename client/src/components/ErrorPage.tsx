@@ -1,3 +1,4 @@
+import { primaryButton } from './button-styles'
 import { PageHeader } from './PageHeader'
 
 // Shown when a page throws while rendering. React Router logs the error.
@@ -11,7 +12,7 @@ export function ErrorPage() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="cursor-pointer rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark"
+        className={primaryButton}
       >
         Volver a cargar
       </button>

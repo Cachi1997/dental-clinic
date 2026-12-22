@@ -10,6 +10,7 @@
   --color-line: #d8e0e0;
   --color-ink: #1b2b2d;
   --color-muted: #536668;
+  --color-danger: #b3261e;
 }
 
 @layer base {

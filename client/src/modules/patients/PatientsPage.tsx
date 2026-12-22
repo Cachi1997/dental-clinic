@@ -1,4 +1,5 @@
 import { PageHeader } from '../../components/PageHeader'
+import { Loading, QueryError } from '../../components/QueryStatus'
 import { useSearchText } from '../../lib/use-search-text'
 import { PatientList } from './PatientList'
 import { usePatients } from './patients.queries'
@@ -49,25 +50,13 @@ function PatientResults({ search }: { search: string }) {
     )
   }
 
-  if (error) {
-    return (
-      <div role="alert">
-        <p className="mb-3">{error.message}</p>
-        <button
-          type="button"
-          disabled={isFetching}
-          onClick={() => void refetch()}
-          className="cursor-pointer rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:opacity-60"
-        >
-          Reintentar
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <p role="status" className="text-muted">
-      Cargando pacientes…
-    </p>
+  return error ? (
+    <QueryError
+      error={error}
+      isRetrying={isFetching}
+      onRetry={() => void refetch()}
+    />
+  ) : (
+    <Loading>Cargando pacientes…</Loading>
   )
 }

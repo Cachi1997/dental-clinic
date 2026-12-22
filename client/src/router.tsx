@@ -2,7 +2,10 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { ErrorPage } from './components/ErrorPage'
 import { NotFoundPage } from './components/NotFoundPage'
+import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
+import { InsurerPage } from './modules/insurers/InsurerPage'
 import { InsurersPage } from './modules/insurers/InsurersPage'
+import { NewInsurerPage } from './modules/insurers/NewInsurerPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
 
 export const router = createBrowserRouter([
@@ -17,6 +20,12 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/pacientes" replace /> },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'obras-sociales', element: <InsurersPage /> },
+          { path: 'obras-sociales/nueva', element: <NewInsurerPage /> },
+          { path: 'obras-sociales/:insurerId', element: <InsurerPage /> },
+          {
+            path: 'obras-sociales/:insurerId/editar',
+            element: <EditInsurerPage />,
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

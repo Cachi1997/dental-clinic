@@ -1,0 +1,24 @@
+import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
+import { ApiError } from './api'
+
+// Shows a failed save in the form: next to each field when the API says which
+// one is wrong, or as a general error (errors.root). A 409 means that a unique
+// value is taken, and `uniqueField` is the field that holds it.
+export const showApiError = <T extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<T>,
+  uniqueField: Path<T>,
+) => {
+  if (!(error instanceof ApiError)) throw error
+
+  const fieldErrors = Object.entries(error.fieldErrors)
+  if (error.status === 409) {
+    setError(uniqueField, { message: error.message }, { shouldFocus: true })
+  } else if (fieldErrors.length > 0) {
+    fieldErrors.forEach(([field, message], index) =>
+      setError(field as Path<T>, { message }, { shouldFocus: index === 0 }),
+    )
+  } else {
+    setError('root', { message: error.message })
+  }
+}
