@@ -237,6 +237,24 @@ describe('GET /api/patients/:id', () => {
   })
 })
 
+describe('patients saved before the current rules', () => {
+  it('can still be read', async () => {
+    const { id } = await createPatient()
+    await prisma.patient.update({
+      where: { id },
+      data: { phone: '5555-6666', birthDate: new Date('2999-01-01') },
+    })
+
+    const response = await request(app).get(`/api/patients/${id}`)
+
+    expect(response.status).toBe(200)
+    expect(asPatient(response.body)).toMatchObject({
+      phone: '5555-6666',
+      birthDate: '2999-01-01',
+    })
+  })
+})
+
 describe('POST /api/patients', () => {
   it('creates the patient', async () => {
     const response = await post()
@@ -322,6 +340,31 @@ describe('POST /api/patients', () => {
 
     expect(response.status).toBe(400)
     expect(asErrors(response.body)).toEqual({ email: 'El email no es válido' })
+  })
+
+  it('stores the phone with its country code', async () => {
+    const response = await post({ phone: '(011) 15-5555-6666' })
+
+    expect(response.status).toBe(201)
+    expect(asPatient(response.body).phone).toBe('+5491155556666')
+  })
+
+  it('rejects a phone without area code', async () => {
+    const response = await post({ phone: '5555-6666' })
+
+    expect(response.status).toBe(400)
+    expect(asErrors(response.body)).toEqual({
+      phone: 'Escribí el teléfono completo, con el código de área',
+    })
+  })
+
+  it('rejects a birth date in the future', async () => {
+    const response = await post({ birthDate: '2999-01-01' })
+
+    expect(response.status).toBe(400)
+    expect(asErrors(response.body)).toEqual({
+      birthDate: 'La fecha de nacimiento no puede ser futura',
+    })
   })
 
   it('rejects a document that already exists, written another way', async () => {

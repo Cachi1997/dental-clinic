@@ -7,8 +7,16 @@ import {
   optionalText,
   requiredText,
 } from './common'
+import { requiredPhone } from './phone'
 
 const DOCUMENT_NUMBER_REQUIRED = 'El número de documento es obligatorio'
+
+// Today in Argentina as 'YYYY-MM-DD', also when the server runs in UTC. The
+// Swedish locale writes dates in that format.
+const today = () =>
+  new Date().toLocaleDateString('sv-SE', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+  })
 
 // Fields shared by the create/update payload and the API response.
 const patientFields = z.object({
@@ -32,7 +40,15 @@ const patientFields = z.object({
   alert: optionalText,
 })
 
+// Stricter than the response: a patient saved before these rules can still be
+// read, and has to be corrected only when it is edited.
 export const draftPatientSchema = patientFields
+  .extend({
+    phone: requiredPhone,
+    birthDate: optionalDate.refine((date) => date === null || date <= today(), {
+      message: 'La fecha de nacimiento no puede ser futura',
+    }),
+  })
   .refine(
     (patient) =>
       patient.documentType !== 'DNI' || /^\d+$/.test(patient.documentNumber),

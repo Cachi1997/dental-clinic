@@ -115,6 +115,7 @@ export function PatientForm({ patient, onSave, cancelTo }: PatientFormProps) {
           label="Teléfono"
           type="tel"
           required
+          hint="Celular: 11 5555-6666. Fijo: 011 4444-5555."
           error={errors.phone?.message}
           {...register('phone')}
         />

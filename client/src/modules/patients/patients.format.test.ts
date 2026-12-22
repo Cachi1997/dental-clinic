@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatAge, formatDocument, formatPlan } from './patients.format'
+import { normalizePhone } from '@dental-clinic/shared'
+import {
+  formatAge,
+  formatDocument,
+  formatPhone,
+  formatPlan,
+} from './patients.format'
 
 describe('formatDocument', () => {
   it.each([
@@ -9,6 +15,23 @@ describe('formatDocument', () => {
     ['LIBRETA', '1234567', 'Libreta 1234567'],
   ] as const)('formats a %s', (documentType, documentNumber, expected) => {
     expect(formatDocument({ documentType, documentNumber })).toBe(expected)
+  })
+})
+
+describe('formatPhone', () => {
+  it.each([
+    ['+5491155556666', '11 5555-6666'],
+    ['+541144445555', '011 4444-5555'],
+    ['+5493515556666', '3515556666'],
+    ['+543514556666', '03514556666'],
+    ['+59899123456', '+59899123456'],
+  ])('shows %s in a way that can be saved again', (phone, expected) => {
+    expect(formatPhone(phone)).toBe(expected)
+    expect(normalizePhone(expected)).toBe(phone)
+  })
+
+  it('shows a phone saved before the format rule as it is', () => {
+    expect(formatPhone('5555-6666')).toBe('5555-6666')
   })
 })
 

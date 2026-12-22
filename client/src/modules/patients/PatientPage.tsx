@@ -5,7 +5,12 @@ import { secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
-import { formatAge, formatDocument, formatPlan } from './patients.format'
+import {
+  formatAge,
+  formatDocument,
+  formatPhone,
+  formatPlan,
+} from './patients.format'
 import { usePatient } from './patients.queries'
 
 const back = { to: '/pacientes', label: 'Pacientes' }
@@ -75,7 +80,7 @@ function PatientDetails({ patient }: { patient: Patient }) {
       {guardian && <Detail label="Responsable">{guardian}</Detail>}
       <Detail label="Teléfono">
         <a href={`tel:${phone}`} className="text-brand hover:underline">
-          {phone}
+          {formatPhone(phone)}
         </a>
       </Detail>
       <Detail label="Email">

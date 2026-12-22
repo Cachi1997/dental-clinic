@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
-import { formatDocument, formatPlan } from './patients.format'
+import { formatDocument, formatPhone, formatPlan } from './patients.format'
 
 const headers = ['Paciente', 'Documento', 'Teléfono', 'Obra social']
 
@@ -46,7 +46,7 @@ export function PatientList({ patients }: { patients: Patient[] }) {
                 href={`tel:${patient.phone}`}
                 className="text-brand hover:underline"
               >
-                {patient.phone}
+                {formatPhone(patient.phone)}
               </a>
             </td>
             <td className="block text-muted wrap-anywhere md:table-cell">
