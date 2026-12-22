@@ -6,8 +6,9 @@ import {
   type DraftInsurancePlan,
   type InsurancePlan,
 } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { secondaryButton } from '../../components/button-styles'
 import { CheckboxField, TextField } from '../../components/fields'
+import { FormActions } from '../../components/FormActions'
 import { showApiError } from '../../lib/form-errors'
 import { useSavePlan } from './insurers.queries'
 
@@ -75,20 +76,15 @@ export function PlanForm({ insurerId, plan, onClose }: PlanFormProps) {
         {...register('isActive')}
       />
 
-      {errors.root && (
-        <p role="alert" className="text-danger">
-          {errors.root.message}
-        </p>
-      )}
-
-      <div className="flex gap-3">
-        <button type="submit" disabled={isSubmitting} className={primaryButton}>
-          {isSubmitting ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button type="button" onClick={onClose} className={secondaryButton}>
-          Cancelar
-        </button>
-      </div>
+      <FormActions
+        error={errors.root?.message}
+        isSubmitting={isSubmitting}
+        cancel={
+          <button type="button" onClick={onClose} className={secondaryButton}>
+            Cancelar
+          </button>
+        }
+      />
     </form>
   )
 }

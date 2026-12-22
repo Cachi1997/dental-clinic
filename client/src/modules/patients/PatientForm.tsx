@@ -8,10 +8,11 @@ import {
   type DraftPatient,
   type Patient,
 } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { secondaryButton } from '../../components/button-styles'
 import { SelectField, TextAreaField, TextField } from '../../components/fields'
+import { FormActions } from '../../components/FormActions'
 import { showApiError } from '../../lib/form-errors'
-import { documentLabels } from './patients.format'
+import { documentLabels } from '../../lib/format-document'
 import { PlanFields, type PatientFormValues } from './PlanFields'
 
 const emptyPatient: DraftPatient = {
@@ -146,20 +147,15 @@ export function PatientForm({ patient, onSave, cancelTo }: PatientFormProps) {
         {...register('alert')}
       />
 
-      {errors.root && (
-        <p role="alert" className="text-danger">
-          {errors.root.message}
-        </p>
-      )}
-
-      <div className="flex gap-3">
-        <button type="submit" disabled={isSubmitting} className={primaryButton}>
-          {isSubmitting ? 'Guardando…' : 'Guardar'}
-        </button>
-        <Link to={cancelTo} className={secondaryButton}>
-          Cancelar
-        </Link>
-      </div>
+      <FormActions
+        error={errors.root?.message}
+        isSubmitting={isSubmitting}
+        cancel={
+          <Link to={cancelTo} className={secondaryButton}>
+            Cancelar
+          </Link>
+        }
+      />
     </form>
   )
 }

@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { ErrorPage } from './components/ErrorPage'
 import { NotFoundPage } from './components/NotFoundPage'
+import { ChairsPage } from './modules/chairs/ChairsPage'
 import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
 import { InsurersPage } from './modules/insurers/InsurersPage'
@@ -10,6 +11,7 @@ import { EditPatientPage } from './modules/patients/EditPatientPage'
 import { NewPatientPage } from './modules/patients/NewPatientPage'
 import { PatientPage } from './modules/patients/PatientPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
+import { PractitionersPage } from './modules/practitioners/PractitionersPage'
 
 export const router = createBrowserRouter([
   {
@@ -25,6 +27,8 @@ export const router = createBrowserRouter([
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/:patientId', element: <PatientPage /> },
           { path: 'pacientes/:patientId/editar', element: <EditPatientPage /> },
+          { path: 'profesionales', element: <PractitionersPage /> },
+          { path: 'sillones', element: <ChairsPage /> },
           { path: 'obras-sociales', element: <InsurersPage /> },
           { path: 'obras-sociales/nueva', element: <NewInsurerPage /> },
           { path: 'obras-sociales/:insurerId', element: <InsurerPage /> },

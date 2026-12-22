@@ -5,12 +5,8 @@ import { secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
-import {
-  formatAge,
-  formatDocument,
-  formatPhone,
-  formatPlan,
-} from './patients.format'
+import { formatDocument } from '../../lib/format-document'
+import { formatAge, formatPhone, formatPlan } from './patients.format'
 import { usePatient } from './patients.queries'
 
 const back = { to: '/pacientes', label: 'Pacientes' }

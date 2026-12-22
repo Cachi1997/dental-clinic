@@ -1,22 +1,4 @@
-import type { DocumentType, Patient } from '@dental-clinic/shared'
-
-export const documentLabels: Record<DocumentType, string> = {
-  DNI: 'DNI',
-  PASSPORT: 'Pasaporte',
-  LIBRETA: 'Libreta',
-}
-
-// The API stores a DNI as digits only: 30123456 is shown as 30.123.456.
-export const formatDocument = ({
-  documentType,
-  documentNumber,
-}: Pick<Patient, 'documentType' | 'documentNumber'>) => {
-  const number =
-    documentType === 'DNI'
-      ? documentNumber.replace(/\B(?=(\d{3})+$)/g, '.')
-      : documentNumber
-  return `${documentLabels[documentType]} ${number}`
-}
+import type { Patient } from '@dental-clinic/shared'
 
 // Shows +5491155556666 as "11 5555-6666" and the landline +541144445555 as
 // "011 4444-5555", ways of writing them that the form also accepts. Other area

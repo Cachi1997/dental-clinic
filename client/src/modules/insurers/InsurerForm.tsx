@@ -3,8 +3,9 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { z } from 'zod'
 import { draftInsurerSchema, type DraftInsurer } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { secondaryButton } from '../../components/button-styles'
 import { CheckboxField, TextField } from '../../components/fields'
+import { FormActions } from '../../components/FormActions'
 import { showApiError } from '../../lib/form-errors'
 
 type InsurerFormProps = {
@@ -70,20 +71,15 @@ export function InsurerForm({
         })}
       />
 
-      {errors.root && (
-        <p role="alert" className="text-danger">
-          {errors.root.message}
-        </p>
-      )}
-
-      <div className="flex gap-3">
-        <button type="submit" disabled={isSubmitting} className={primaryButton}>
-          {isSubmitting ? 'Guardando…' : 'Guardar'}
-        </button>
-        <Link to={cancelTo} className={secondaryButton}>
-          Cancelar
-        </Link>
-      </div>
+      <FormActions
+        error={errors.root?.message}
+        isSubmitting={isSubmitting}
+        cancel={
+          <Link to={cancelTo} className={secondaryButton}>
+            Cancelar
+          </Link>
+        }
+      />
     </form>
   )
 }

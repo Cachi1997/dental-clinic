@@ -2,6 +2,8 @@ import { NavLink, Outlet } from 'react-router'
 
 const links = [
   { to: '/pacientes', label: 'Pacientes' },
+  { to: '/profesionales', label: 'Profesionales' },
+  { to: '/sillones', label: 'Sillones' },
   { to: '/obras-sociales', label: 'Obras sociales' },
 ]
 
@@ -24,7 +26,7 @@ export function AppLayout() {
           </p>
 
           <nav aria-label="Principal" className="mt-3 md:mt-8">
-            <ul className="flex gap-1 md:flex-col">
+            <ul className="flex flex-wrap gap-1 md:flex-col">
               {links.map(({ to, label }) => (
                 <li key={to}>
                   <NavLink

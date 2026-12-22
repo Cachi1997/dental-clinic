@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
-import { formatDocument, formatPhone, formatPlan } from './patients.format'
+import { formatDocument } from '../../lib/format-document'
+import { formatPhone, formatPlan } from './patients.format'
 
 const headers = ['Paciente', 'Documento', 'Teléfono', 'Obra social']
 
