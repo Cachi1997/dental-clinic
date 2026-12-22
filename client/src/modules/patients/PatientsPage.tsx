@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { primaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useSearchText } from '../../lib/use-search-text'
@@ -12,7 +14,14 @@ export function PatientsPage() {
 
   return (
     <>
-      <PageHeader title="Pacientes" />
+      <PageHeader
+        title="Pacientes"
+        actions={
+          <Link to="/pacientes/nuevo" className={primaryButton}>
+            Nuevo paciente
+          </Link>
+        }
+      />
 
       <label htmlFor="patient-search" className="mb-1 block font-medium">
         Buscar por nombre o documento

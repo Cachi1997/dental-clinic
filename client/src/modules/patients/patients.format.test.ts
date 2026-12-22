@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDocument, formatPlan } from './patients.format'
+import { formatAge, formatDocument, formatPlan } from './patients.format'
 
 describe('formatDocument', () => {
   it.each([
@@ -9,6 +9,18 @@ describe('formatDocument', () => {
     ['LIBRETA', '1234567', 'Libreta 1234567'],
   ] as const)('formats a %s', (documentType, documentNumber, expected) => {
     expect(formatDocument({ documentType, documentNumber })).toBe(expected)
+  })
+})
+
+describe('formatAge', () => {
+  it.each([
+    ['the day before the birthday', new Date(2026, 4, 9), '9 años'],
+    ['on the birthday', new Date(2026, 4, 10), '10 años'],
+    ['at the end of the birthday', new Date(2026, 4, 10, 23, 59), '10 años'],
+    ['one year after the birth', new Date(2017, 4, 10), '1 año'],
+    ['a birth date in the future', new Date(2015, 4, 10), null],
+  ])('%s', (_case, today, expected) => {
+    expect(formatAge('2016-05-10', today)).toBe(expected)
   })
 })
 

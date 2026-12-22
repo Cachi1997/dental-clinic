@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
 import { formatDocument, formatPlan } from './patients.format'
 
@@ -30,7 +31,12 @@ export function PatientList({ patients }: { patients: Patient[] }) {
               scope="row"
               className="block font-medium wrap-anywhere md:table-cell"
             >
-              {patient.lastName}, {patient.firstName}
+              <Link
+                to={`/pacientes/${patient.id}`}
+                className="text-brand hover:underline"
+              >
+                {patient.lastName}, {patient.firstName}
+              </Link>
             </th>
             <td className="block text-muted tabular-nums md:table-cell md:whitespace-nowrap">
               {formatDocument(patient)}

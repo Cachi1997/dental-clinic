@@ -1,6 +1,6 @@
 import { useId, type ComponentProps } from 'react'
 
-type FieldProps = ComponentProps<'input'> & {
+type FieldInfo = {
   label: string
   error?: string
   hint?: string
@@ -10,11 +10,42 @@ const describedBy = (id: string, error?: string, hint?: string) =>
   [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') ||
   undefined
 
+// `required` only changes the label and aria-required. The schema validates,
+// with messages in Spanish; the browser would block the submit with its own.
+const controlProps = (
+  id: string,
+  { error, hint, required }: Omit<FieldInfo, 'label'> & { required?: boolean },
+) => ({
+  id,
+  'aria-required': required,
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': describedBy(id, error, hint),
+  className:
+    'w-full rounded-md border border-muted bg-surface px-3 py-2 aria-invalid:border-danger disabled:opacity-60',
+})
+
+function FieldLabel({
+  id,
+  label,
+  required,
+}: {
+  id: string
+  label: string
+  required?: boolean
+}) {
+  return (
+    <label htmlFor={id} className="mb-1 block font-medium">
+      {label}
+      {!required && <span className="font-normal text-muted"> (opcional)</span>}
+    </label>
+  )
+}
+
 function FieldNotes({
   id,
   error,
   hint,
-}: Pick<FieldProps, 'error' | 'hint'> & { id: string }) {
+}: Omit<FieldInfo, 'label'> & { id: string }) {
   return (
     <>
       {hint && (
@@ -31,35 +62,74 @@ function FieldNotes({
   )
 }
 
-// Made to receive react-hook-form's register(): {...register('name')}.
-export function TextField({ label, error, hint, ...input }: FieldProps) {
+// These fields are made to receive react-hook-form's register():
+// {...register('name')}.
+export function TextField({
+  label,
+  error,
+  hint,
+  required,
+  ...input
+}: ComponentProps<'input'> & FieldInfo) {
   const id = useId()
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block font-medium">
-        {label}
-        {!input.required && (
-          <span className="font-normal text-muted"> (opcional)</span>
-        )}
-      </label>
+      <FieldLabel id={id} label={label} required={required} />
       <input
         autoComplete="off"
         {...input}
-        // The schema validates, with messages in Spanish. The browser would
-        // block the submit first with its own.
-        required={undefined}
-        aria-required={input.required}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, error, hint)}
-        className="w-full rounded-md border border-muted bg-surface px-3 py-2 aria-invalid:border-danger"
+        {...controlProps(id, { error, hint, required })}
       />
       <FieldNotes id={id} error={error} hint={hint} />
     </div>
   )
 }
 
-export function CheckboxField({ label, error, hint, ...input }: FieldProps) {
+export function TextAreaField({
+  label,
+  error,
+  hint,
+  required,
+  ...textarea
+}: ComponentProps<'textarea'> & FieldInfo) {
+  const id = useId()
+  return (
+    <div>
+      <FieldLabel id={id} label={label} required={required} />
+      <textarea
+        rows={3}
+        {...textarea}
+        {...controlProps(id, { error, hint, required })}
+      />
+      <FieldNotes id={id} error={error} hint={hint} />
+    </div>
+  )
+}
+
+// The options are passed as children.
+export function SelectField({
+  label,
+  error,
+  hint,
+  required,
+  ...select
+}: ComponentProps<'select'> & FieldInfo) {
+  const id = useId()
+  return (
+    <div>
+      <FieldLabel id={id} label={label} required={required} />
+      <select {...select} {...controlProps(id, { error, hint, required })} />
+      <FieldNotes id={id} error={error} hint={hint} />
+    </div>
+  )
+}
+
+export function CheckboxField({
+  label,
+  error,
+  hint,
+  ...input
+}: ComponentProps<'input'> & FieldInfo) {
   const id = useId()
   return (
     <div>

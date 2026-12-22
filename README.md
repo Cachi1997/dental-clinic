@@ -5,8 +5,8 @@
 Management system for a dental clinic: patients, appointments across multiple chairs,
 clinical notes, treatment plans and payments.
 
-> **Status:** in development. The API manages insurers, insurance plans and patients; the
-> client manages insurers and their plans, and lists and searches patients.
+> **Status:** in development. The API and the client manage insurers, insurance
+> plans and patients.
 
 ## Tech stack
 

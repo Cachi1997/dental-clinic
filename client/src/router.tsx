@@ -6,6 +6,9 @@ import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
 import { InsurersPage } from './modules/insurers/InsurersPage'
 import { NewInsurerPage } from './modules/insurers/NewInsurerPage'
+import { EditPatientPage } from './modules/patients/EditPatientPage'
+import { NewPatientPage } from './modules/patients/NewPatientPage'
+import { PatientPage } from './modules/patients/PatientPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
 
 export const router = createBrowserRouter([
@@ -19,6 +22,9 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/pacientes" replace /> },
           { path: 'pacientes', element: <PatientsPage /> },
+          { path: 'pacientes/nuevo', element: <NewPatientPage /> },
+          { path: 'pacientes/:patientId', element: <PatientPage /> },
+          { path: 'pacientes/:patientId/editar', element: <EditPatientPage /> },
           { path: 'obras-sociales', element: <InsurersPage /> },
           { path: 'obras-sociales/nueva', element: <NewInsurerPage /> },
           { path: 'obras-sociales/:insurerId', element: <InsurerPage /> },
