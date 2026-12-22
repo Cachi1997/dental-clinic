@@ -1,4 +1,6 @@
+export * from './appointments'
 export * from './chairs'
+export * from './clinic-time'
 export * from './common'
 export * from './insurers'
 export * from './patients'

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { today } from './clinic-time'
 import {
   idSchema,
   optionalDate,
@@ -8,13 +9,6 @@ import {
 } from './common'
 import { documentFields, hasValidDocument, invalidDocument } from './documents'
 import { requiredPhone } from './phone'
-
-// Today in Argentina as 'YYYY-MM-DD', also when the server runs in UTC. The
-// Swedish locale writes dates in that format.
-const today = () =>
-  new Date().toLocaleDateString('sv-SE', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-  })
 
 // Fields shared by the create/update payload and the API response.
 const patientFields = z.object({
