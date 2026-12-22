@@ -10,13 +10,13 @@ clinical notes, treatment plans and payments.
 
 ## Tech stack
 
-| Layer    | Tools                                                               |
-| -------- | ------------------------------------------------------------------- |
-| Client   | React 19, Vite, TypeScript, TanStack Query                          |
-| Server   | Express 5, Prisma 7                                                 |
-| Database | PostgreSQL 18                                                       |
-| Shared   | Zod schemas used by client and server                               |
-| Tooling  | npm workspaces, ESLint, Prettier, Vitest, Supertest, GitHub Actions |
+| Layer    | Tools                                                                  |
+| -------- | ---------------------------------------------------------------------- |
+| Client   | React 19, Vite, TypeScript, React Router, TanStack Query, Tailwind CSS |
+| Server   | Express 5, Prisma 7                                                    |
+| Database | PostgreSQL 18                                                          |
+| Shared   | Zod schemas used by client and server                                  |
+| Tooling  | npm workspaces, ESLint, Prettier, Vitest, Supertest, GitHub Actions    |
 
 ## Project structure
 
