@@ -47,7 +47,17 @@ export const draftPatientSchema = patientFields
     },
   )
 
-export const patientSchema = patientFields.extend({ id: idSchema })
+// The plan with its insurer comes resolved in the response, so a list of
+// patients can show it without asking for each plan.
+export const patientSchema = patientFields.extend({
+  id: idSchema,
+  insurancePlan: z
+    .object({
+      code: z.string(),
+      insurer: z.object({ id: idSchema, name: z.string() }),
+    })
+    .nullable(),
+})
 
 export type Patient = z.infer<typeof patientSchema>
 export type DraftPatient = z.infer<typeof draftPatientSchema>

@@ -96,6 +96,39 @@ describe('GET /api/patients', () => {
   })
 })
 
+describe('the insurance plan in the response', () => {
+  it('is included with its insurer in the list and in the patient', async () => {
+    const plan = await createPlan()
+    const insurer = await prisma.insurer.findUniqueOrThrow({
+      where: { id: plan.insurerId },
+    })
+    const insured = { insurancePlanId: plan.id, memberNumber: '1' }
+    const { id } = await createPatient(insured)
+    const expected = {
+      code: '310',
+      insurer: { id: insurer.id, name: insurer.name },
+    }
+
+    const list = await request(app).get('/api/patients')
+    const single = await request(app).get(`/api/patients/${id}`)
+
+    expect(asPatients(list.body)[0]?.insurancePlan).toEqual(expected)
+    expect(asPatient(single.body).insurancePlan).toEqual(expected)
+  })
+
+  it('changes when the patient is updated', async () => {
+    const plan = await createPlan()
+    const { id } = await createPatient({
+      insurancePlanId: plan.id,
+      memberNumber: '1',
+    })
+
+    const response = await put(id)
+
+    expect(asPatient(response.body).insurancePlan).toBeNull()
+  })
+})
+
 describe('GET /api/patients?search=', () => {
   const createSearchData = async () => {
     await createPatient({
@@ -211,7 +244,7 @@ describe('POST /api/patients', () => {
     expect(response.status).toBe(201)
     const { id, ...data } = asPatient(response.body)
     expect(id).toBeGreaterThan(0)
-    expect(data).toEqual(draft)
+    expect(data).toEqual({ ...draft, insurancePlan: null })
   })
 
   it('creates a patient with only the required fields', async () => {
@@ -328,6 +361,7 @@ describe('POST /api/patients', () => {
       expect(response.status).toBe(201)
       expect(asPatient(response.body)).toMatchObject({
         insurancePlanId: plan.id,
+        insurancePlan: { code: '310', insurer: { id: plan.insurerId } },
         memberNumber: '123456/01',
       })
     })

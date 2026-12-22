@@ -1,9 +1,6 @@
 import type { DraftPatient, Patient } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
-import type {
-  Patient as PatientRow,
-  Prisma,
-} from '../../generated/prisma/client'
+import type { Prisma } from '../../generated/prisma/client'
 import { isUniqueViolation } from '../../lib/prisma-errors'
 import { normalizeForSearch } from '../../lib/search'
 
@@ -16,6 +13,14 @@ export type CreatePatientResult =
 export type UpdatePatientResult =
   | { ok: true; patient: Patient }
   | { ok: false; reason: 'not_found' | 'document_taken' | PlanProblem }
+
+const withPlan = {
+  insurancePlan: {
+    select: { code: true, insurer: { select: { id: true, name: true } } },
+  },
+} satisfies Prisma.PatientInclude
+
+type PatientRow = Prisma.PatientGetPayload<{ include: typeof withPlan }>
 
 // The database stores DATE columns as a Date at midnight UTC; the API uses
 // 'YYYY-MM-DD' strings.
@@ -30,6 +35,7 @@ const toPatient = (row: PatientRow): Patient => ({
   email: row.email,
   address: row.address,
   insurancePlanId: row.insurancePlanId,
+  insurancePlan: row.insurancePlan,
   memberNumber: row.memberNumber,
   guardian: row.guardian,
   alert: row.alert,
@@ -84,12 +90,16 @@ export const listPatients = async (search?: string): Promise<Patient[]> => {
   const rows = await prisma.patient.findMany({
     where: search ? searchFilter(search) : undefined,
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    include: withPlan,
   })
   return rows.map(toPatient)
 }
 
 export const findPatient = async (id: number): Promise<Patient | null> => {
-  const row = await prisma.patient.findUnique({ where: { id } })
+  const row = await prisma.patient.findUnique({
+    where: { id },
+    include: withPlan,
+  })
   return row ? toPatient(row) : null
 }
 
@@ -100,7 +110,10 @@ export const createPatient = async (
   if (planProblem) return { ok: false, reason: planProblem }
 
   try {
-    const row = await prisma.patient.create({ data: toData(draft) })
+    const row = await prisma.patient.create({
+      data: toData(draft),
+      include: withPlan,
+    })
     return { ok: true, patient: toPatient(row) }
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, reason: 'document_taken' }
@@ -128,6 +141,7 @@ export const updatePatient = async (
     const row = await prisma.patient.update({
       where: { id },
       data: toData(draft),
+      include: withPlan,
     })
     return { ok: true, patient: toPatient(row) }
   } catch (error) {

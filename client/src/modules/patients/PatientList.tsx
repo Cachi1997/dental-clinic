@@ -1,0 +1,54 @@
+import type { Patient } from '@dental-clinic/shared'
+import { formatDocument, formatPlan } from './patients.format'
+
+const headers = ['Paciente', 'Documento', 'Teléfono', 'Obra social']
+
+// A table from md up; on small screens each row becomes a block.
+export function PatientList({ patients }: { patients: Patient[] }) {
+  return (
+    <table className="block w-full overflow-hidden rounded-lg border border-line bg-surface text-left md:table md:border-separate md:border-spacing-0">
+      <thead className="sr-only md:not-sr-only md:table-header-group">
+        <tr>
+          {headers.map((header) => (
+            <th
+              key={header}
+              scope="col"
+              className="border-b border-line px-4 py-3 text-sm font-medium text-muted"
+            >
+              {header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="block md:table-row-group">
+        {patients.map((patient) => (
+          <tr
+            key={patient.id}
+            className="block border-b border-line px-4 py-3 last:border-b-0 md:table-row md:[&:not(:last-child)>*]:border-b md:[&>*]:border-line md:[&>*]:px-4 md:[&>*]:py-3"
+          >
+            <th
+              scope="row"
+              className="block font-medium wrap-anywhere md:table-cell"
+            >
+              {patient.lastName}, {patient.firstName}
+            </th>
+            <td className="block text-muted tabular-nums md:table-cell md:whitespace-nowrap">
+              {formatDocument(patient)}
+            </td>
+            <td className="block tabular-nums md:table-cell md:whitespace-nowrap">
+              <a
+                href={`tel:${patient.phone}`}
+                className="text-brand hover:underline"
+              >
+                {patient.phone}
+              </a>
+            </td>
+            <td className="block text-muted wrap-anywhere md:table-cell">
+              {formatPlan(patient)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
