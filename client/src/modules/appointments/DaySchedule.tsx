@@ -7,7 +7,7 @@ import {
   type AppointmentStatus,
   type Chair,
 } from '@dental-clinic/shared'
-import { isOpenDuring, type MinuteRange } from '../opening-hours/open-ranges'
+import { isOpenDuring, type MinuteRange } from '../opening-profiles/open-ranges'
 import {
   formatTimeRange,
   isCancelled,

@@ -1,4 +1,8 @@
-import { toMinutes, type OpeningHours } from '@dental-clinic/shared'
+import {
+  openingProfileOn,
+  toMinutes,
+  type OpeningProfile,
+} from '@dental-clinic/shared'
 
 // Minutes since midnight, at the clinic.
 export type MinuteRange = { start: number; end: number }
@@ -19,14 +23,15 @@ export const mergeRanges = (ranges: MinuteRange[]): MinuteRange[] =>
 
 // When the clinic opens on a 'YYYY-MM-DD' day. Empty when it does not.
 export const openRangesOn = (
-  { days }: OpeningHours,
+  profiles: OpeningProfile[],
   date: string,
 ): MinuteRange[] => {
   // getUTCDay counts from Sunday, which is 0. Here Sunday is 7.
   const weekday = new Date(date).getUTCDay() || 7
-  const ranges = days.find((day) => day.weekday === weekday)?.ranges ?? []
+  const profile = openingProfileOn(profiles, date)
+  const day = profile?.days.find((item) => item.weekday === weekday)
   return mergeRanges(
-    ranges.map(({ start, end }) => ({
+    (day?.ranges ?? []).map(({ start, end }) => ({
       start: toMinutes(start),
       end: toMinutes(end),
     })),

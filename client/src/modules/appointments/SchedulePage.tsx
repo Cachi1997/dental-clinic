@@ -1,11 +1,16 @@
 import { Link, useSearchParams } from 'react-router'
-import { addDays, dateSchema, today } from '@dental-clinic/shared'
+import {
+  addDays,
+  dateSchema,
+  openingProfileOn,
+  today,
+} from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
-import { openRangesOn } from '../opening-hours/open-ranges'
-import { useOpeningHours } from '../opening-hours/opening-hours.queries'
+import { openRangesOn } from '../opening-profiles/open-ranges'
+import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
 import { formatDay } from './appointments.format'
 import { useDayAppointments } from './appointments.queries'
 import { DaySchedule } from './DaySchedule'
@@ -71,17 +76,23 @@ export function SchedulePage() {
 
 function Day({ date }: { date: string }) {
   const chairs = useChairs()
-  const openingHours = useOpeningHours()
+  const openingProfiles = useOpeningProfiles()
   const appointments = useDayAppointments(date)
 
-  if (chairs.data && openingHours.data && appointments.data) {
+  if (chairs.data && openingProfiles.data && appointments.data) {
+    const profile = openingProfileOn(openingProfiles.data, date)
     return chairs.data.length > 0 ? (
-      <DaySchedule
-        date={date}
-        open={openRangesOn(openingHours.data, date)}
-        chairs={chairs.data}
-        appointments={appointments.data}
-      />
+      <>
+        {profile && !profile.isDefault && (
+          <p className="mb-3 text-sm text-muted">Horario: {profile.name}</p>
+        )}
+        <DaySchedule
+          date={date}
+          open={openRangesOn(openingProfiles.data, date)}
+          chairs={chairs.data}
+          appointments={appointments.data}
+        />
+      </>
     ) : (
       <p>
         Para usar la agenda, primero cargá los{' '}
@@ -93,7 +104,9 @@ function Day({ date }: { date: string }) {
     )
   }
 
-  const failed = [chairs, openingHours, appointments].find(({ error }) => error)
+  const failed = [chairs, openingProfiles, appointments].find(
+    ({ error }) => error,
+  )
   return failed?.error ? (
     <QueryError
       error={failed.error}

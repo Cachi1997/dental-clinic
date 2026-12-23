@@ -8,7 +8,7 @@ import {
   isOpenDuring,
   mergeRanges,
   type MinuteRange,
-} from '../opening-hours/open-ranges'
+} from '../opening-profiles/open-ranges'
 
 type TimeRange = Pick<Appointment, 'startsAt' | 'endsAt'>
 

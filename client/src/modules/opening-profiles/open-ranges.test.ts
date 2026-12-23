@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { weekdays, type OpeningHours } from '@dental-clinic/shared'
+import { weekdays, type OpeningProfile } from '@dental-clinic/shared'
 import { isOpenDuring, mergeRanges, openRangesOn } from './open-ranges'
 
 // Tuesday has a break, and Sunday opens in two ranges without one.
-const hours: OpeningHours = {
+const usual: OpeningProfile = {
+  id: 1,
+  name: 'Habitual',
+  isDefault: true,
+  startsOn: null,
+  endsOn: null,
   days: weekdays.map((weekday) => ({
     weekday,
     ranges:
@@ -20,6 +25,17 @@ const hours: OpeningHours = {
           : [],
   })),
 }
+
+// The last week of the year is closed.
+const holidays: OpeningProfile = {
+  id: 2,
+  name: 'Fiestas',
+  isDefault: false,
+  startsOn: '2026-12-28',
+  endsOn: '2027-01-03',
+  days: weekdays.map((weekday) => ({ weekday, ranges: [] })),
+}
+const profiles = [usual, holidays]
 
 const morning = { start: 540, end: 780 }
 const afternoon = { start: 1020, end: 1260 }
@@ -42,15 +58,20 @@ describe('mergeRanges', () => {
 
 describe('openRangesOn', () => {
   it('has the ranges of that day of the week', () => {
-    expect(openRangesOn(hours, '2026-12-22')).toEqual([morning, afternoon])
+    expect(openRangesOn(profiles, '2026-12-22')).toEqual([morning, afternoon])
   })
 
   it('is empty when the clinic is closed', () => {
-    expect(openRangesOn(hours, '2026-12-23')).toEqual([])
+    expect(openRangesOn(profiles, '2026-12-23')).toEqual([])
+  })
+
+  it('uses the profile of that date', () => {
+    expect(openRangesOn(profiles, '2026-12-29')).toEqual([])
+    expect(openRangesOn(profiles, '2027-01-05')).toEqual([morning, afternoon])
   })
 
   it('counts Sunday as the last day', () => {
-    expect(openRangesOn(hours, '2026-12-27')).toEqual([
+    expect(openRangesOn(profiles, '2026-12-27')).toEqual([
       { start: 540, end: 660 },
     ])
   })

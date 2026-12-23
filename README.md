@@ -8,7 +8,8 @@ clinical notes, treatment plans and payments.
 > **Status:** in development. The API and the client manage patients,
 > practitioners, chairs, insurers and insurance plans. The client shows the
 > schedule of the day and books appointments; the API can also move them and
-> change their status. The opening hours of each day of the week can be set.
+> change their status. The opening hours are kept in profiles, such as
+> summer and winter: one is the default, and the others can replace it on some dates.
 
 ## Tech stack
 

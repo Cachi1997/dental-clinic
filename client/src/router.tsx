@@ -9,7 +9,9 @@ import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
 import { InsurersPage } from './modules/insurers/InsurersPage'
 import { NewInsurerPage } from './modules/insurers/NewInsurerPage'
-import { OpeningHoursPage } from './modules/opening-hours/OpeningHoursPage'
+import { EditOpeningProfilePage } from './modules/opening-profiles/EditOpeningProfilePage'
+import { NewOpeningProfilePage } from './modules/opening-profiles/NewOpeningProfilePage'
+import { OpeningProfilesPage } from './modules/opening-profiles/OpeningProfilesPage'
 import { EditPatientPage } from './modules/patients/EditPatientPage'
 import { NewPatientPage } from './modules/patients/NewPatientPage'
 import { PatientPage } from './modules/patients/PatientPage'
@@ -34,7 +36,9 @@ export const router = createBrowserRouter([
           { path: 'pacientes/:patientId/editar', element: <EditPatientPage /> },
           { path: 'profesionales', element: <PractitionersPage /> },
           { path: 'sillones', element: <ChairsPage /> },
-          { path: 'horarios', element: <OpeningHoursPage /> },
+          { path: 'horarios', element: <OpeningProfilesPage /> },
+          { path: 'horarios/nuevo', element: <NewOpeningProfilePage /> },
+          { path: 'horarios/:profileId', element: <EditOpeningProfilePage /> },
           { path: 'obras-sociales', element: <InsurersPage /> },
           { path: 'obras-sociales/nueva', element: <NewInsurerPage /> },
           { path: 'obras-sociales/:insurerId', element: <InsurerPage /> },

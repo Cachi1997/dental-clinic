@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { APPOINTMENT_STEP_MINUTES } from './appointments'
+import { dateSchema, idSchema, optionalDate, requiredText } from './common'
 import { toMinutes } from './minutes'
 
 // ISO 8601: Monday is 1 and Sunday is 7.
@@ -23,8 +24,16 @@ export const openingDaySchema = z.object({
   ranges: z.array(openingRangeSchema),
 })
 
-// The seven days, from Monday to Sunday.
-export const openingHoursSchema = z.object({
+// A week of opening hours with a name, such as "Verano". The default one is
+// used every week, except from startsOn to endsOn of another profile. One that
+// has no dates and is not the default is only stored.
+export const openingProfileSchema = z.object({
+  id: idSchema,
+  name: z.string(),
+  isDefault: z.boolean(),
+  startsOn: dateSchema.nullable(),
+  endsOn: dateSchema.nullable(),
+  // The seven days, from Monday to Sunday.
   days: z.array(openingDaySchema),
 })
 
@@ -67,18 +76,45 @@ const draftDaySchema = openingDaySchema.extend({
     }),
 })
 
-// The whole week is saved at once.
-export const draftOpeningHoursSchema = z.object({
-  days: z
-    .array(draftDaySchema, 'Indicá los horarios de la semana')
-    .refine(
-      (days) =>
-        days.length === weekdays.length &&
-        weekdays.every((weekday, index) => days[index].weekday === weekday),
-      'Tienen que estar los siete días, de lunes a domingo',
-    ),
-})
+// Being the default is not here: changing it is a separate action.
+export const draftOpeningProfileSchema = z
+  .object({
+    name: requiredText('El nombre es obligatorio'),
+    startsOn: optionalDate,
+    endsOn: optionalDate,
+    days: z
+      .array(draftDaySchema, 'Indicá los horarios de la semana')
+      .refine(
+        (days) =>
+          days.length === weekdays.length &&
+          weekdays.every((weekday, index) => days[index].weekday === weekday),
+        'Tienen que estar los siete días, de lunes a domingo',
+      ),
+  })
+  .refine(({ startsOn, endsOn }) => startsOn || !endsOn, {
+    message: 'Indicá también desde qué día',
+    path: ['startsOn'],
+  })
+  .refine(({ startsOn, endsOn }) => endsOn || !startsOn, {
+    message: 'Indicá también hasta qué día',
+    path: ['endsOn'],
+  })
+  .refine(
+    ({ startsOn, endsOn }) => !startsOn || !endsOn || endsOn >= startsOn,
+    {
+      message: 'No puede terminar antes de empezar',
+      path: ['endsOn'],
+    },
+  )
+
+// The profile of a 'YYYY-MM-DD' day.
+export const openingProfileOn = (profiles: OpeningProfile[], date: string) =>
+  profiles.find(
+    ({ startsOn, endsOn }) =>
+      startsOn && endsOn && startsOn <= date && date <= endsOn,
+  ) ?? profiles.find(({ isDefault }) => isDefault)
 
 export type OpeningRange = z.infer<typeof openingRangeSchema>
 export type OpeningDay = z.infer<typeof openingDaySchema>
-export type OpeningHours = z.infer<typeof openingHoursSchema>
+export type OpeningProfile = z.infer<typeof openingProfileSchema>
+export type DraftOpeningProfile = z.infer<typeof draftOpeningProfileSchema>

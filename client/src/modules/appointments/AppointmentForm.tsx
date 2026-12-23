@@ -16,7 +16,7 @@ import {
   draftAppointmentSchema,
   type Chair,
   type DraftAppointment,
-  type OpeningHours,
+  type OpeningProfile,
   type Practitioner,
 } from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
@@ -24,8 +24,8 @@ import { SelectField, TextField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
 import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
-import { isOpenDuring, openRangesOn } from '../opening-hours/open-ranges'
-import { formatRanges } from '../opening-hours/opening-hours.format'
+import { isOpenDuring, openRangesOn } from '../opening-profiles/open-ranges'
+import { formatRanges } from '../opening-profiles/opening-profiles.format'
 import { formatDuration } from './appointments.format'
 import { PatientPicker } from './PatientPicker'
 
@@ -68,7 +68,7 @@ type FormValues = z.input<typeof formSchema>
 type AppointmentFormProps = {
   practitioners: Practitioner[]
   chairs: Chair[]
-  openingHours: OpeningHours
+  openingProfiles: OpeningProfile[]
   defaultValues: DefaultValues<FormValues>
   onSave: (draft: DraftAppointment) => Promise<void>
   cancelTo: string
@@ -77,7 +77,7 @@ type AppointmentFormProps = {
 export function AppointmentForm({
   practitioners,
   chairs,
-  openingHours,
+  openingProfiles,
   defaultValues,
   onSave,
   cancelTo,
@@ -171,7 +171,7 @@ export function AppointmentForm({
           ))}
         </SelectField>
       </div>
-      <ClosedNotice control={control} openingHours={openingHours} />
+      <ClosedNotice control={control} openingProfiles={openingProfiles} />
       <FormActions
         error={errors.root?.message}
         isSubmitting={isSubmitting}
@@ -187,11 +187,11 @@ export function AppointmentForm({
 
 type ClosedNoticeProps = {
   control: Control<FormValues, unknown, DraftAppointment>
-  openingHours: OpeningHours
+  openingProfiles: OpeningProfile[]
 }
 
 // Only a warning: an emergency can be booked when the clinic is closed.
-function ClosedNotice({ control, openingHours }: ClosedNoticeProps) {
+function ClosedNotice({ control, openingProfiles }: ClosedNoticeProps) {
   const [date, time, duration] = useWatch({
     control,
     name: ['date', 'time', 'duration'],
@@ -199,7 +199,7 @@ function ClosedNotice({ control, openingHours }: ClosedNoticeProps) {
 
   const getNotice = () => {
     if (!dateSchema.safeParse(date).success || !time) return null
-    const open = openRangesOn(openingHours, date)
+    const open = openRangesOn(openingProfiles, date)
     const start = toMinutes(time)
     if (isOpenDuring(open, { start, end: start + duration })) return null
     return open.length === 0

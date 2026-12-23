@@ -1,37 +1,56 @@
 import { useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useFieldArray, useForm, type UseFormReturn } from 'react-hook-form'
+import { Link } from 'react-router'
+import type { z } from 'zod'
 import {
-  draftOpeningHoursSchema,
+  draftOpeningProfileSchema,
   MAX_RANGES_PER_DAY,
-  type OpeningHours,
+  type DraftOpeningProfile,
 } from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
+import { TextField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
 import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
-import { weekdayNames } from './opening-hours.format'
-import { useSaveOpeningHours } from './opening-hours.queries'
+import { weekdayNames } from './opening-profiles.format'
 
 const linkButton =
   'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline'
 
-export function OpeningHoursForm({ hours }: { hours: OpeningHours }) {
-  const { mutateAsync: save, isSuccess } = useSaveOpeningHours()
-  const form = useForm<OpeningHours>({
-    resolver: zodResolver(draftOpeningHoursSchema),
-    defaultValues: hours,
+type FormValues = z.input<typeof draftOpeningProfileSchema>
+
+type OpeningProfileFormProps = {
+  defaultValues: DraftOpeningProfile
+  // The default profile has no dates.
+  isDefault?: boolean
+  onSave: (draft: DraftOpeningProfile) => Promise<void>
+  cancelTo: string
+}
+
+export function OpeningProfileForm({
+  defaultValues,
+  isDefault = false,
+  onSave,
+  cancelTo,
+}: OpeningProfileFormProps) {
+  const form = useForm<FormValues, unknown, DraftOpeningProfile>({
+    resolver: zodResolver(draftOpeningProfileSchema),
+    defaultValues,
   })
-  const { errors, isDirty, isSubmitting } = form.formState
+  const { register } = form
+  const { errors, isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (draft) => {
     try {
-      // The API returns the ranges of each day in order.
-      form.reset(await save(draft))
+      await onSave(draft)
     } catch (error) {
-      showApiError(error, form.setError, 'days')
+      showApiError(error, form.setError, 'name')
     }
   })
+
+  // An empty date input gives '', which is not a valid date.
+  const setValueAs = (value: string | null) => value || null
 
   return (
     <form
@@ -39,13 +58,41 @@ export function OpeningHoursForm({ hours }: { hours: OpeningHours }) {
       onSubmit={(event) => void onSubmit(event)}
       className="max-w-2xl space-y-5"
     >
-      <p className="text-muted">
-        La agenda muestra cada día en estos horarios. Si cerrás al mediodía,
-        cargá dos en el mismo día, que es el máximo. Los turnos ya dados no
-        cambian.
-      </p>
+      <TextField
+        label="Nombre"
+        required
+        error={errors.name?.message}
+        {...register('name')}
+      />
+      {isDefault ? (
+        <p className="text-muted">
+          Es el perfil por defecto: se usa todas las semanas, salvo en las
+          fechas de otro perfil.
+        </p>
+      ) : (
+        <div>
+          <div className="grid items-start gap-5 sm:grid-cols-2">
+            <TextField
+              label="Desde el día"
+              type="date"
+              error={errors.startsOn?.message}
+              {...register('startsOn', { setValueAs, deps: 'endsOn' })}
+            />
+            <TextField
+              label="Hasta el día"
+              type="date"
+              error={errors.endsOn?.message}
+              {...register('endsOn', { setValueAs, deps: 'startsOn' })}
+            />
+          </div>
+          <p className="mt-2 text-sm text-muted">
+            Esos días reemplaza al perfil por defecto. Sin fechas, queda
+            guardado para usarlo después.
+          </p>
+        </div>
+      )}
       <div className="divide-y divide-line rounded-lg border border-line bg-surface">
-        {hours.days.map(({ weekday }, index) => (
+        {defaultValues.days.map(({ weekday }, index) => (
           <DayFields key={weekday} form={form} index={index} />
         ))}
       </div>
@@ -53,25 +100,17 @@ export function OpeningHoursForm({ hours }: { hours: OpeningHours }) {
         error={errors.root?.message}
         isSubmitting={isSubmitting}
         cancel={
-          isDirty && (
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => form.reset()}
-              className={secondaryButton}
-            >
-              Descartar cambios
-            </button>
-          )
+          <Link to={cancelTo} className={secondaryButton}>
+            Cancelar
+          </Link>
         }
       />
-      <p role="status">{isSuccess && !isDirty && 'Horarios guardados.'}</p>
     </form>
   )
 }
 
 type DayFieldsProps = {
-  form: UseFormReturn<OpeningHours>
+  form: UseFormReturn<FormValues, unknown, DraftOpeningProfile>
   // The position of the day in the week, from 0.
   index: number
 }

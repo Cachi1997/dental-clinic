@@ -134,16 +134,37 @@ model Appointment {
   @@map("appointments")
 }
 
-// When the clinic opens each day of the week. A day has several rows when it
+// A week of opening hours with a name. The default one is used every week,
+// except on the dates of another profile. The migration adds that there is only
+// one default, that it has no dates, and that the dates of two profiles cannot
+// overlap.
+model OpeningProfile {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  isDefault Boolean   @default(false) @map("is_default")
+  startsOn  DateTime? @map("starts_on") @db.Date
+  endsOn    DateTime? @map("ends_on") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  ranges OpeningRange[]
+
+  @@map("opening_profiles")
+}
+
+// When a profile opens each day of the week. A day has several rows when it
 // closes in the middle, and none when it does not open. The migration adds the
 // checks, and that two rows of the same day cannot overlap.
 model OpeningRange {
   id          Int @id @default(autoincrement())
+  profileId   Int @map("profile_id")
   // ISO 8601: Monday is 1 and Sunday is 7.
   weekday     Int
   // Minutes since midnight, at the clinic: 540 is 09:00.
   startMinute Int @map("start_minute")
   endMinute   Int @map("end_minute")
+
+  profile OpeningProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@map("opening_ranges")
 }
