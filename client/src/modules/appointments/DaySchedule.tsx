@@ -7,6 +7,7 @@ import {
   type AppointmentStatus,
   type Chair,
 } from '@dental-clinic/shared'
+import { isOpenDuring, type MinuteRange } from '../opening-hours/open-ranges'
 import {
   formatTimeRange,
   isCancelled,
@@ -14,69 +15,92 @@ import {
 } from './appointments.format'
 import {
   freeSlots,
+  gapsBetween,
+  place,
   slotsIn,
   toMinuteRange,
-  visibleRange,
-  type MinuteRange,
+  totalHeight,
+  visibleRanges,
 } from './day-layout'
-
-// 15 minutes, the shortest appointment, fit one line of text.
-const PIXELS_PER_MINUTE = 2
-
-const place = ({ start, end }: MinuteRange, visible: MinuteRange) => ({
-  top: (start - visible.start) * PIXELS_PER_MINUTE,
-  height: (end - start) * PIXELS_PER_MINUTE,
-})
 
 type DayScheduleProps = {
   date: string
+  // When the clinic opens that day.
+  open: MinuteRange[]
   chairs: Chair[]
   appointments: Appointment[]
 }
 
 // One column per chair, with each appointment placed and sized by its time.
-export function DaySchedule({ date, chairs, appointments }: DayScheduleProps) {
+export function DaySchedule({
+  date,
+  open,
+  chairs,
+  appointments,
+}: DayScheduleProps) {
   // Cancelled appointments free their time, so another one can take their place
   // in the column. They are listed apart.
   const active = appointments.filter((item) => !isCancelled(item))
   const cancelled = appointments.filter(isCancelled)
-  const visible = visibleRange(active.map(toMinuteRange))
-  const height = (visible.end - visible.start) * PIXELS_PER_MINUTE
+  const visible = visibleRanges(open, active.map(toMinuteRange))
+  const height = totalHeight(visible)
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-        <div className="flex min-w-fit">
-          <div aria-hidden="true" className="w-12 shrink-0">
-            <div className="h-11 border-b border-line" />
-            <div className="relative" style={{ height }}>
-              {slotsIn(visible).map((slot) => (
-                <span
-                  key={slot}
-                  className={`absolute right-2 pt-0.5 text-xs tabular-nums ${
-                    slot % 60 === 0 ? 'font-semibold' : 'text-muted'
-                  }`}
-                  style={{
-                    top: place({ start: slot, end: slot }, visible).top,
-                  }}
-                >
-                  {formatMinutes(slot)}
-                </span>
-              ))}
+      {open.length === 0 && (
+        <p className="mb-4">El consultorio no abre este día.</p>
+      )}
+      {visible.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+          <div className="relative flex min-w-fit">
+            <div aria-hidden="true" className="w-12 shrink-0">
+              <div className="h-11 border-b border-line" />
+              <div className="relative" style={{ height }}>
+                {slotsIn(visible).map((slot) => (
+                  <span
+                    key={slot}
+                    className={`absolute right-2 pt-0.5 text-xs tabular-nums ${
+                      slot % 60 === 0 ? 'font-semibold' : 'text-muted'
+                    }`}
+                    style={{
+                      top: place({ start: slot, end: slot }, visible).top,
+                    }}
+                  >
+                    {formatMinutes(slot)}
+                  </span>
+                ))}
+              </div>
             </div>
+            {chairs.map((chair) => (
+              <ChairColumn
+                key={chair.id}
+                date={date}
+                open={open}
+                chair={chair}
+                appointments={active.filter(
+                  (item) => item.chair.id === chair.id,
+                )}
+                visible={visible}
+                height={height}
+              />
+            ))}
+            {gapsBetween(visible).map((gap) => {
+              const { top, height } = place(gap, visible)
+              return (
+                <p
+                  key={gap.start}
+                  className="absolute inset-x-0 flex items-center justify-center border-y border-line bg-canvas text-sm text-muted"
+                  // Below the row with the names of the chairs.
+                  style={{ top: `calc(2.75rem + ${top}px)`, height }}
+                >
+                  Cerrado de {formatMinutes(gap.start)} a{' '}
+                  {formatMinutes(gap.end)}
+                </p>
+              )
+            })}
           </div>
-          {chairs.map((chair) => (
-            <ChairColumn
-              key={chair.id}
-              date={date}
-              chair={chair}
-              appointments={active.filter((item) => item.chair.id === chair.id)}
-              visible={visible}
-              height={height}
-            />
-          ))}
         </div>
-      </div>
+      )}
 
       {cancelled.length > 0 && (
         <section aria-labelledby="cancelled-title" className="mt-8">
@@ -100,12 +124,13 @@ export function DaySchedule({ date, chairs, appointments }: DayScheduleProps) {
 
 type ChairColumnProps = Omit<DayScheduleProps, 'chairs'> & {
   chair: Chair
-  visible: MinuteRange
+  visible: MinuteRange[]
   height: number
 }
 
 function ChairColumn({
   date,
+  open,
   chair,
   appointments,
   visible,
@@ -129,6 +154,7 @@ function ChairColumn({
             the keyboard does not have to go through every slot. */}
         {freeSlots(visible, appointments.map(toMinuteRange)).map((slot) => {
           const time = formatMinutes(slot)
+          const range = { start: slot, end: slot + APPOINTMENT_STEP_MINUTES }
           return (
             <Link
               key={slot}
@@ -141,11 +167,8 @@ function ChairColumn({
               aria-label={`Dar turno a las ${time} en el sillón ${chair.number}`}
               className={`group absolute inset-x-0 border-t px-2 text-sm leading-7 text-brand hover:bg-brand-soft ${
                 slot % 60 === 0 ? 'border-muted/50' : 'border-line/60'
-              }`}
-              style={place(
-                { start: slot, end: slot + APPOINTMENT_STEP_MINUTES },
-                visible,
-              )}
+              } ${isOpenDuring(open, range) ? '' : 'bg-canvas'}`}
+              style={place(range, visible)}
             >
               <span className="invisible group-hover:visible">+ {time}</span>
             </Link>
@@ -177,7 +200,7 @@ function AppointmentBlock({
   visible,
 }: {
   appointment: Appointment
-  visible: MinuteRange
+  visible: MinuteRange[]
 }) {
   const { patient, practitioner, status } = appointment
   const range = toMinuteRange(appointment)

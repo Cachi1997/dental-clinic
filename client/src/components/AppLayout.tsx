@@ -5,6 +5,7 @@ const links = [
   { to: '/pacientes', label: 'Pacientes' },
   { to: '/profesionales', label: 'Profesionales' },
   { to: '/sillones', label: 'Sillones' },
+  { to: '/horarios', label: 'Horarios' },
   { to: '/obras-sociales', label: 'Obras sociales' },
 ]
 

@@ -5,6 +5,9 @@ import { toMinutes } from './minutes'
 // ISO 8601: Monday is 1 and Sunday is 7.
 export const weekdays = [1, 2, 3, 4, 5, 6, 7] as const
 
+// Enough to close once in the middle of the day.
+export const MAX_RANGES_PER_DAY = 2
+
 const overlaps = (one: OpeningRange, other: OpeningRange) =>
   one.start < other.end && other.start < one.end
 
@@ -45,17 +48,23 @@ const draftRangeSchema = z
   })
 
 const draftDaySchema = openingDaySchema.extend({
-  ranges: z.array(draftRangeSchema).superRefine((ranges, context) => {
-    ranges.forEach((range, index) => {
-      if (ranges.slice(0, index).some((other) => overlaps(range, other))) {
-        context.addIssue({
-          code: 'custom',
-          message: 'Se superpone con otro horario del mismo día',
-          path: [index, 'start'],
-        })
-      }
-    })
-  }),
+  ranges: z
+    .array(draftRangeSchema)
+    .max(
+      MAX_RANGES_PER_DAY,
+      `Se pueden cargar hasta ${MAX_RANGES_PER_DAY} horarios por día`,
+    )
+    .superRefine((ranges, context) => {
+      ranges.forEach((range, index) => {
+        if (ranges.slice(0, index).some((other) => overlaps(range, other))) {
+          context.addIssue({
+            code: 'custom',
+            message: 'Se superpone con otro horario del mismo día',
+            path: [index, 'start'],
+          })
+        }
+      })
+    }),
 })
 
 // The whole week is saved at once.

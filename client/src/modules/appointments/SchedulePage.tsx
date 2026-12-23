@@ -4,6 +4,8 @@ import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
+import { openRangesOn } from '../opening-hours/open-ranges'
+import { useOpeningHours } from '../opening-hours/opening-hours.queries'
 import { formatDay } from './appointments.format'
 import { useDayAppointments } from './appointments.queries'
 import { DaySchedule } from './DaySchedule'
@@ -69,12 +71,14 @@ export function SchedulePage() {
 
 function Day({ date }: { date: string }) {
   const chairs = useChairs()
+  const openingHours = useOpeningHours()
   const appointments = useDayAppointments(date)
 
-  if (chairs.data && appointments.data) {
+  if (chairs.data && openingHours.data && appointments.data) {
     return chairs.data.length > 0 ? (
       <DaySchedule
         date={date}
+        open={openRangesOn(openingHours.data, date)}
         chairs={chairs.data}
         appointments={appointments.data}
       />
@@ -89,7 +93,7 @@ function Day({ date }: { date: string }) {
     )
   }
 
-  const failed = [chairs, appointments].find(({ error }) => error)
+  const failed = [chairs, openingHours, appointments].find(({ error }) => error)
   return failed?.error ? (
     <QueryError
       error={failed.error}

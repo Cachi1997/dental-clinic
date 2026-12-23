@@ -3,6 +3,7 @@ import { clinicDate, dateSchema, today } from '@dental-clinic/shared'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
+import { useOpeningHours } from '../opening-hours/opening-hours.queries'
 import { usePractitioners } from '../practitioners/practitioners.queries'
 import { useCreateAppointment } from './appointments.queries'
 import { AppointmentForm } from './AppointmentForm'
@@ -18,6 +19,7 @@ export function NewAppointmentPage() {
   const navigate = useNavigate()
   const chairs = useChairs()
   const practitioners = usePractitioners()
+  const openingHours = useOpeningHours()
   const { mutateAsync: createAppointment } = useCreateAppointment()
   const date = dateSchema.safeParse(params.get('fecha')).data ?? today()
 
@@ -30,8 +32,10 @@ export function NewAppointmentPage() {
 
   // The form starts when the options are there, so the selects can show the
   // values they begin with.
-  if (!chairs.data || !practitioners.data) {
-    const failed = [chairs, practitioners].find(({ error }) => error)
+  if (!chairs.data || !practitioners.data || !openingHours.data) {
+    const failed = [chairs, practitioners, openingHours].find(
+      ({ error }) => error,
+    )
     return (
       <>
         {header}
@@ -72,6 +76,7 @@ export function NewAppointmentPage() {
         <AppointmentForm
           practitioners={active}
           chairs={chairs.data}
+          openingHours={openingHours.data}
           defaultValues={{
             chairId: chair?.id,
             date,

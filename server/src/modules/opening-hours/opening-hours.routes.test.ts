@@ -99,6 +99,17 @@ describe('PUT /api/opening-hours', () => {
     expect(asHours(stored.body)).toEqual(mondayWith(morning))
   })
 
+  it('rejects more than two ranges in a day', async () => {
+    const response = await put(
+      mondayWith(morning, { start: '14:00', end: '15:00' }, afternoon),
+    )
+
+    expect(response.status).toBe(400)
+    expect(asErrors(response.body)).toEqual({
+      'days.0.ranges': 'Se pueden cargar hasta 2 horarios por día',
+    })
+  })
+
   it('requires the seven days', async () => {
     const { days } = mondayWith(morning)
 

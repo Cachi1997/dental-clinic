@@ -1,19 +1,31 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useController, useForm, type DefaultValues } from 'react-hook-form'
+import {
+  useController,
+  useForm,
+  useWatch,
+  type Control,
+  type DefaultValues,
+} from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import {
   APPOINTMENT_STEP_MINUTES,
   clinicMoment,
+  dateSchema,
+  toMinutes,
   draftAppointmentSchema,
   type Chair,
   type DraftAppointment,
+  type OpeningHours,
   type Practitioner,
 } from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
 import { SelectField, TextField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
+import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
+import { isOpenDuring, openRangesOn } from '../opening-hours/open-ranges'
+import { formatRanges } from '../opening-hours/opening-hours.format'
 import { formatDuration } from './appointments.format'
 import { PatientPicker } from './PatientPicker'
 
@@ -56,6 +68,7 @@ type FormValues = z.input<typeof formSchema>
 type AppointmentFormProps = {
   practitioners: Practitioner[]
   chairs: Chair[]
+  openingHours: OpeningHours
   defaultValues: DefaultValues<FormValues>
   onSave: (draft: DraftAppointment) => Promise<void>
   cancelTo: string
@@ -64,6 +77,7 @@ type AppointmentFormProps = {
 export function AppointmentForm({
   practitioners,
   chairs,
+  openingHours,
   defaultValues,
   onSave,
   cancelTo,
@@ -138,10 +152,8 @@ export function AppointmentForm({
           error={errors.date?.message}
           {...register('date')}
         />
-        <TextField
+        <TimeField
           label="Hora"
-          type="time"
-          step={APPOINTMENT_STEP_MINUTES * 60}
           required
           error={errors.time?.message}
           {...register('time')}
@@ -159,6 +171,7 @@ export function AppointmentForm({
           ))}
         </SelectField>
       </div>
+      <ClosedNotice control={control} openingHours={openingHours} />
       <FormActions
         error={errors.root?.message}
         isSubmitting={isSubmitting}
@@ -169,5 +182,41 @@ export function AppointmentForm({
         }
       />
     </form>
+  )
+}
+
+type ClosedNoticeProps = {
+  control: Control<FormValues, unknown, DraftAppointment>
+  openingHours: OpeningHours
+}
+
+// Only a warning: an emergency can be booked when the clinic is closed.
+function ClosedNotice({ control, openingHours }: ClosedNoticeProps) {
+  const [date, time, duration] = useWatch({
+    control,
+    name: ['date', 'time', 'duration'],
+  })
+
+  const getNotice = () => {
+    if (!dateSchema.safeParse(date).success || !time) return null
+    const open = openRangesOn(openingHours, date)
+    const start = toMinutes(time)
+    if (isOpenDuring(open, { start, end: start + duration })) return null
+    return open.length === 0
+      ? 'El consultorio no abre ese día.'
+      : `El turno queda fuera del horario de atención: ese día es ${formatRanges(open)}.`
+  }
+  const notice = getNotice()
+
+  // The element is always there, so screen readers announce the text when it
+  // appears.
+  return (
+    <div role="status">
+      {notice && (
+        <p className="rounded-md bg-warning-soft px-4 py-3 text-warning">
+          {notice} Podés guardarlo igual.
+        </p>
+      )}
+    </div>
   )
 }
