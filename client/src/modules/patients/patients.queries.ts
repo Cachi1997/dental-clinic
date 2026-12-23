@@ -9,8 +9,9 @@ import { request } from '../../lib/api'
 
 const patientsSchema = patientSchema.array()
 
-export const usePatients = (search: string) =>
+export const usePatients = (search: string, { enabled = true } = {}) =>
   useQuery({
+    enabled,
     queryKey: ['patients', { search }],
     queryFn: () => {
       const query = search ? `?${new URLSearchParams({ search })}` : ''
@@ -37,6 +38,10 @@ export const useSavePatient = (id?: number) => {
             method: 'PUT',
             body: draft,
           }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['patients'] }),
+    onSuccess: () => {
+      // Appointments show the name and the phone of the patient.
+      void queryClient.invalidateQueries({ queryKey: ['appointments'] })
+      return queryClient.invalidateQueries({ queryKey: ['patients'] })
+    },
   })
 }

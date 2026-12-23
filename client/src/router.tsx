@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { ErrorPage } from './components/ErrorPage'
 import { NotFoundPage } from './components/NotFoundPage'
+import { NewAppointmentPage } from './modules/appointments/NewAppointmentPage'
+import { SchedulePage } from './modules/appointments/SchedulePage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
 import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
@@ -22,7 +24,9 @@ export const router = createBrowserRouter([
         // A page that crashes is replaced on its own, keeping the menu.
         errorElement: <ErrorPage />,
         children: [
-          { index: true, element: <Navigate to="/pacientes" replace /> },
+          { index: true, element: <Navigate to="/agenda" replace /> },
+          { path: 'agenda', element: <SchedulePage /> },
+          { path: 'agenda/nuevo', element: <NewAppointmentPage /> },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/:patientId', element: <PatientPage /> },

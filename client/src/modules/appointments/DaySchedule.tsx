@@ -1,0 +1,212 @@
+import { Link } from 'react-router'
+import {
+  APPOINTMENT_STEP_MINUTES,
+  clinicTime,
+  type Appointment,
+  type AppointmentStatus,
+  type Chair,
+} from '@dental-clinic/shared'
+import {
+  formatTimeRange,
+  isCancelled,
+  statusLabels,
+} from './appointments.format'
+import {
+  formatMinutes,
+  freeSlots,
+  slotsIn,
+  toMinuteRange,
+  visibleRange,
+  type MinuteRange,
+} from './day-layout'
+
+// 15 minutes, the shortest appointment, fit one line of text.
+const PIXELS_PER_MINUTE = 2
+
+const place = ({ start, end }: MinuteRange, visible: MinuteRange) => ({
+  top: (start - visible.start) * PIXELS_PER_MINUTE,
+  height: (end - start) * PIXELS_PER_MINUTE,
+})
+
+type DayScheduleProps = {
+  date: string
+  chairs: Chair[]
+  appointments: Appointment[]
+}
+
+// One column per chair, with each appointment placed and sized by its time.
+export function DaySchedule({ date, chairs, appointments }: DayScheduleProps) {
+  // Cancelled appointments free their time, so another one can take their place
+  // in the column. They are listed apart.
+  const active = appointments.filter((item) => !isCancelled(item))
+  const cancelled = appointments.filter(isCancelled)
+  const visible = visibleRange(active.map(toMinuteRange))
+  const height = (visible.end - visible.start) * PIXELS_PER_MINUTE
+
+  return (
+    <>
+      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+        <div className="flex min-w-fit">
+          <div aria-hidden="true" className="w-12 shrink-0">
+            <div className="h-11 border-b border-line" />
+            <div className="relative" style={{ height }}>
+              {slotsIn(visible).map((slot) => (
+                <span
+                  key={slot}
+                  className={`absolute right-2 pt-0.5 text-xs tabular-nums ${
+                    slot % 60 === 0 ? 'font-semibold' : 'text-muted'
+                  }`}
+                  style={{
+                    top: place({ start: slot, end: slot }, visible).top,
+                  }}
+                >
+                  {formatMinutes(slot)}
+                </span>
+              ))}
+            </div>
+          </div>
+          {chairs.map((chair) => (
+            <ChairColumn
+              key={chair.id}
+              date={date}
+              chair={chair}
+              appointments={active.filter((item) => item.chair.id === chair.id)}
+              visible={visible}
+              height={height}
+            />
+          ))}
+        </div>
+      </div>
+
+      {cancelled.length > 0 && (
+        <section aria-labelledby="cancelled-title" className="mt-8">
+          <h2 id="cancelled-title" className="mb-2 font-semibold">
+            Cancelados
+          </h2>
+          <ul className="space-y-1 text-muted">
+            {cancelled.map((appointment) => (
+              <li key={appointment.id}>
+                {clinicTime(appointment.startsAt)} ·{' '}
+                {appointment.patient.lastName}, {appointment.patient.firstName}{' '}
+                · {statusLabels[appointment.status]}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+}
+
+type ChairColumnProps = Omit<DayScheduleProps, 'chairs'> & {
+  chair: Chair
+  visible: MinuteRange
+  height: number
+}
+
+function ChairColumn({
+  date,
+  chair,
+  appointments,
+  visible,
+  height,
+}: ChairColumnProps) {
+  const titleId = `chair-${chair.id}`
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="min-w-36 flex-1 border-l border-line"
+    >
+      <h2
+        id={titleId}
+        className="flex h-11 items-center justify-center border-b border-line font-medium"
+      >
+        Sillón {chair.number}
+      </h2>
+      <div className="relative" style={{ height }}>
+        {/* A shortcut for the mouse. The "Dar turno" button does the same, so
+            the keyboard does not have to go through every slot. */}
+        {freeSlots(visible, appointments.map(toMinuteRange)).map((slot) => {
+          const time = formatMinutes(slot)
+          return (
+            <Link
+              key={slot}
+              tabIndex={-1}
+              to={`nuevo?${new URLSearchParams({
+                fecha: date,
+                hora: time,
+                sillon: String(chair.id),
+              })}`}
+              aria-label={`Dar turno a las ${time} en el sillón ${chair.number}`}
+              className={`group absolute inset-x-0 border-t px-2 text-sm leading-7 text-brand hover:bg-brand-soft ${
+                slot % 60 === 0 ? 'border-muted/50' : 'border-line/60'
+              }`}
+              style={place(
+                { start: slot, end: slot + APPOINTMENT_STEP_MINUTES },
+                visible,
+              )}
+            >
+              <span className="invisible group-hover:visible">+ {time}</span>
+            </Link>
+          )
+        })}
+
+        <ul>
+          {appointments.map((appointment) => (
+            <AppointmentBlock
+              key={appointment.id}
+              appointment={appointment}
+              visible={visible}
+            />
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+const blockStyles: Partial<Record<AppointmentStatus, string>> = {
+  SCHEDULED: 'border-brand bg-brand-soft',
+  ATTENDED: 'border-muted bg-canvas',
+  NO_SHOW: 'border-danger bg-canvas',
+}
+
+function AppointmentBlock({
+  appointment,
+  visible,
+}: {
+  appointment: Appointment
+  visible: MinuteRange
+}) {
+  const { patient, practitioner, status } = appointment
+  const range = toMinuteRange(appointment)
+  const { top, height } = place(range, visible)
+  const duration = range.end - range.start
+  const name = `${patient.lastName}, ${patient.firstName}`
+  const details = [
+    status !== 'SCHEDULED' && statusLabels[status],
+    formatTimeRange(appointment),
+    practitioner.lastName,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <li
+      title={`${name} · ${details}`}
+      className={`absolute inset-x-1 overflow-hidden rounded-sm border-l-4 px-2 text-sm ${
+        // Everything goes in one line when there is no room for two.
+        duration < 30 ? 'flex items-center gap-2' : 'py-1 leading-5'
+      } ${blockStyles[status] ?? ''}`}
+      // A pixel on each side separates it from the ones before and after.
+      style={{ top: top + 1, height: height - 1 }}
+    >
+      {/* In one line, the name takes the room it needs before the details. */}
+      <p className="max-w-full shrink-0 truncate font-medium">{name}</p>
+      <p className={`text-muted ${duration < 45 ? 'truncate' : ''}`}>
+        {details}
+      </p>
+    </li>
+  )
+}

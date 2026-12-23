@@ -6,13 +6,30 @@ const CLINIC_OFFSET = '-03:00'
 const DAY_IN_MS = 24 * 60 * 60 * 1000
 
 // Today as 'YYYY-MM-DD'. The Swedish locale writes dates in that format.
-export const today = () =>
-  new Date().toLocaleDateString('sv-SE', { timeZone: CLINIC_TIME_ZONE })
+export const today = () => clinicDate(new Date().toISOString())
+
+// '2026-12-22' and '10:30' at the clinic, as a moment with its time zone.
+export const clinicMoment = (date: string, time: string) =>
+  new Date(`${date}T${time}:00${CLINIC_OFFSET}`)
+
+// The day ('2026-12-22') and the time ('10:30') of a moment at the clinic.
+export const clinicDate = (moment: string) =>
+  new Date(moment).toLocaleDateString('sv-SE', { timeZone: CLINIC_TIME_ZONE })
+
+export const clinicTime = (moment: string) =>
+  new Date(moment).toLocaleTimeString('sv-SE', {
+    timeZone: CLINIC_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+// Moves a 'YYYY-MM-DD' day forward, or back with a negative number.
+export const addDays = (date: string, days: number) =>
+  new Date(Date.parse(date) + days * DAY_IN_MS).toISOString().slice(0, 10)
 
 // The moments when a 'YYYY-MM-DD' day starts and ends at the clinic. The end is
 // the start of the next day.
-export const dayStart = (date: string) =>
-  new Date(`${date}T00:00:00${CLINIC_OFFSET}`)
+export const dayStart = (date: string) => clinicMoment(date, '00:00')
 
 export const dayEnd = (date: string) =>
   new Date(dayStart(date).getTime() + DAY_IN_MS)

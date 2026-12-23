@@ -21,6 +21,11 @@ const moment = (message: string) =>
     .datetime({ offset: true, error: message })
     .transform((value) => new Date(value).toISOString())
 
+// The schedule is divided into steps of 15 minutes. Appointments start on one of
+// them and take one or more.
+export const APPOINTMENT_STEP_MINUTES = 15
+const STEP_IN_MS = APPOINTMENT_STEP_MINUTES * 60_000
+
 // The status is not here: a new appointment is always scheduled, and changing
 // the status is a separate action.
 export const draftAppointmentSchema = z
@@ -37,6 +42,19 @@ export const draftAppointmentSchema = z
     message: 'El turno tiene que terminar después de empezar',
     path: ['endsAt'],
   })
+  .refine(({ startsAt }) => Date.parse(startsAt) % STEP_IN_MS === 0, {
+    message:
+      'El turno tiene que empezar en punto, y cuarto, y media o menos cuarto',
+    path: ['startsAt'],
+  })
+  .refine(
+    ({ startsAt, endsAt }) =>
+      (Date.parse(endsAt) - Date.parse(startsAt)) % STEP_IN_MS === 0,
+    {
+      message: 'La duración tiene que ser de 15 minutos o un múltiplo de 15',
+      path: ['endsAt'],
+    },
+  )
 
 export const appointmentStatusSchema = z.object({
   status: z.enum(appointmentStatuses, 'Elegí un estado válido'),

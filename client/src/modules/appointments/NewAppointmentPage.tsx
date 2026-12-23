@@ -1,0 +1,90 @@
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { clinicDate, dateSchema, today } from '@dental-clinic/shared'
+import { PageHeader } from '../../components/PageHeader'
+import { Loading, QueryError } from '../../components/QueryStatus'
+import { useChairs } from '../chairs/chairs.queries'
+import { usePractitioners } from '../practitioners/practitioners.queries'
+import { useCreateAppointment } from './appointments.queries'
+import { AppointmentForm } from './AppointmentForm'
+
+const DEFAULT_DURATION = 30
+
+const dayUrl = (date: string) => `/agenda?fecha=${date}`
+
+// The schedule sends the day, the time and the chair of the free slot that was
+// clicked: /agenda/nuevo?fecha=2026-12-22&hora=10:00&sillon=1
+export function NewAppointmentPage() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const chairs = useChairs()
+  const practitioners = usePractitioners()
+  const { mutateAsync: createAppointment } = useCreateAppointment()
+  const date = dateSchema.safeParse(params.get('fecha')).data ?? today()
+
+  const header = (
+    <PageHeader
+      title="Dar turno"
+      back={{ to: dayUrl(date), label: 'Agenda' }}
+    />
+  )
+
+  // The form starts when the options are there, so the selects can show the
+  // values they begin with.
+  if (!chairs.data || !practitioners.data) {
+    const failed = [chairs, practitioners].find(({ error }) => error)
+    return (
+      <>
+        {header}
+        {failed?.error ? (
+          <QueryError
+            error={failed.error}
+            isRetrying={failed.isFetching}
+            onRetry={() => void failed.refetch()}
+          />
+        ) : (
+          <Loading>Cargando…</Loading>
+        )}
+      </>
+    )
+  }
+
+  const active = practitioners.data.filter(({ isActive }) => isActive)
+  const chair = chairs.data.find(
+    ({ id }) => String(id) === params.get('sillon'),
+  )
+
+  return (
+    <>
+      {header}
+      {active.length === 0 || chairs.data.length === 0 ? (
+        <p>
+          Para dar turnos hace falta al menos un{' '}
+          <Link to="/profesionales" className="text-brand underline">
+            profesional activo
+          </Link>{' '}
+          y un{' '}
+          <Link to="/sillones" className="text-brand underline">
+            sillón
+          </Link>
+          .
+        </p>
+      ) : (
+        <AppointmentForm
+          practitioners={active}
+          chairs={chairs.data}
+          defaultValues={{
+            chairId: chair?.id,
+            date,
+            time: params.get('hora') ?? '',
+            duration: DEFAULT_DURATION,
+          }}
+          cancelTo={dayUrl(date)}
+          onSave={async (draft) => {
+            const { startsAt } = await createAppointment(draft)
+            await navigate(dayUrl(clinicDate(startsAt)), { replace: true })
+          }}
+        />
+      )}
+    </>
+  )
+}

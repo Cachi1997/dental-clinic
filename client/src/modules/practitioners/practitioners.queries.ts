@@ -27,7 +27,10 @@ export const useSavePractitioner = (id?: number) => {
             method: 'PUT',
             body: draft,
           }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['practitioners'] }),
+    onSuccess: () => {
+      // Appointments show the name of the practitioner.
+      void queryClient.invalidateQueries({ queryKey: ['appointments'] })
+      return queryClient.invalidateQueries({ queryKey: ['practitioners'] })
+    },
   })
 }

@@ -1,0 +1,173 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useController, useForm, type DefaultValues } from 'react-hook-form'
+import { Link } from 'react-router'
+import { z } from 'zod'
+import {
+  APPOINTMENT_STEP_MINUTES,
+  clinicMoment,
+  draftAppointmentSchema,
+  type Chair,
+  type DraftAppointment,
+  type Practitioner,
+} from '@dental-clinic/shared'
+import { secondaryButton } from '../../components/button-styles'
+import { SelectField, TextField } from '../../components/fields'
+import { FormActions } from '../../components/FormActions'
+import { showApiError } from '../../lib/form-errors'
+import { formatDuration } from './appointments.format'
+import { PatientPicker } from './PatientPicker'
+
+// From 15 minutes to 4 hours.
+const durations = Array.from(
+  { length: 16 },
+  (_, index) => (index + 1) * APPOINTMENT_STEP_MINUTES,
+)
+
+const { patientId, practitionerId, chairId } = draftAppointmentSchema.shape
+
+// The form asks for a day, a time and a duration, as the reception thinks of an
+// appointment. The API receives when it starts and when it ends.
+const formSchema = z
+  .object({
+    patientId,
+    practitionerId,
+    chairId,
+    date: z.iso.date('Elegí la fecha'),
+    time: z.iso
+      .time({ precision: -1, error: 'Indicá la hora' })
+      .refine(
+        (time) => Number(time.slice(-2)) % APPOINTMENT_STEP_MINUTES === 0,
+        'Los minutos tienen que ser 00, 15, 30 o 45',
+      ),
+    duration: z.int('Elegí la duración').positive('Elegí la duración'),
+  })
+  .transform(({ date, time, duration, ...ids }): DraftAppointment => {
+    const startsAt = clinicMoment(date, time)
+    const endsAt = new Date(startsAt.getTime() + duration * 60_000)
+    return {
+      ...ids,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+    }
+  })
+
+type FormValues = z.input<typeof formSchema>
+
+type AppointmentFormProps = {
+  practitioners: Practitioner[]
+  chairs: Chair[]
+  defaultValues: DefaultValues<FormValues>
+  onSave: (draft: DraftAppointment) => Promise<void>
+  cancelTo: string
+}
+
+export function AppointmentForm({
+  practitioners,
+  chairs,
+  defaultValues,
+  onSave,
+  cancelTo,
+}: AppointmentFormProps) {
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues, unknown, DraftAppointment>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+  })
+  const {
+    field: { ref: patientRef, onChange: onPatientChange },
+  } = useController({ control, name: 'patientId' })
+
+  const onSubmit = handleSubmit(async (draft) => {
+    try {
+      await onSave(draft)
+    } catch (error) {
+      // A 409 means that the chair or the practitioner is busy at that time.
+      showApiError(error, setError, 'time')
+    }
+  })
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => void onSubmit(event)}
+      className="max-w-2xl space-y-5"
+    >
+      <PatientPicker
+        ref={patientRef}
+        onChange={onPatientChange}
+        error={errors.patientId?.message}
+      />
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <SelectField
+          label="Profesional"
+          required
+          error={errors.practitionerId?.message}
+          {...register('practitionerId', { valueAsNumber: true })}
+        >
+          <option value="">Elegí un profesional</option>
+          {practitioners.map(({ id, firstName, lastName }) => (
+            <option key={id} value={id}>
+              {lastName}, {firstName}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label="Sillón"
+          required
+          error={errors.chairId?.message}
+          {...register('chairId', { valueAsNumber: true })}
+        >
+          <option value="">Elegí un sillón</option>
+          {chairs.map(({ id, number, location }) => (
+            <option key={id} value={id}>
+              {location ? `${number} (${location})` : number}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <div className="grid items-start gap-5 sm:grid-cols-3">
+        <TextField
+          label="Fecha"
+          type="date"
+          required
+          error={errors.date?.message}
+          {...register('date')}
+        />
+        <TextField
+          label="Hora"
+          type="time"
+          step={APPOINTMENT_STEP_MINUTES * 60}
+          required
+          error={errors.time?.message}
+          {...register('time')}
+        />
+        <SelectField
+          label="Duración"
+          required
+          error={errors.duration?.message}
+          {...register('duration', { valueAsNumber: true })}
+        >
+          {durations.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {formatDuration(minutes)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <FormActions
+        error={errors.root?.message}
+        isSubmitting={isSubmitting}
+        cancel={
+          <Link to={cancelTo} className={secondaryButton}>
+            Cancelar
+          </Link>
+        }
+      />
+    </form>
+  )
+}

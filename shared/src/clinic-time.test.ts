@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dayEnd, dayStart, today } from './clinic-time'
+import {
+  addDays,
+  clinicDate,
+  clinicMoment,
+  clinicTime,
+  dayEnd,
+  dayStart,
+  today,
+} from './clinic-time'
 
 describe('today', () => {
   afterEach(() => {
@@ -13,6 +21,29 @@ describe('today', () => {
     vi.useFakeTimers({ now: new Date(now) })
 
     expect(today()).toBe(expected)
+  })
+})
+
+describe('clinicMoment, clinicDate and clinicTime', () => {
+  it('convert between the time at the clinic and a moment', () => {
+    const moment = clinicMoment('2026-12-22', '22:30').toISOString()
+
+    expect(moment).toBe('2026-12-23T01:30:00.000Z')
+    expect(clinicDate(moment)).toBe('2026-12-22')
+    expect(clinicTime(moment)).toBe('22:30')
+  })
+
+  it('write midnight as 00:00', () => {
+    expect(clinicTime('2026-12-22T03:00:00Z')).toBe('00:00')
+  })
+})
+
+describe('addDays', () => {
+  it.each([
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2027-03-01', -1, '2027-02-28'],
+  ])('moves %s by %i to %s', (date, days, expected) => {
+    expect(addDays(date, days)).toBe(expected)
   })
 })
 
