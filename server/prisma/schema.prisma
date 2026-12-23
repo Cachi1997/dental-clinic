@@ -133,3 +133,17 @@ model Appointment {
   @@index([startsAt])
   @@map("appointments")
 }
+
+// When the clinic opens each day of the week. A day has several rows when it
+// closes in the middle, and none when it does not open. The migration adds the
+// checks, and that two rows of the same day cannot overlap.
+model OpeningRange {
+  id          Int @id @default(autoincrement())
+  // ISO 8601: Monday is 1 and Sunday is 7.
+  weekday     Int
+  // Minutes since midnight, at the clinic: 540 is 09:00.
+  startMinute Int @map("start_minute")
+  endMinute   Int @map("end_minute")
+
+  @@map("opening_ranges")
+}

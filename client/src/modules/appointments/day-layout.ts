@@ -1,6 +1,7 @@
 import {
   APPOINTMENT_STEP_MINUTES,
   clinicTime,
+  toMinutes,
   type Appointment,
 } from '@dental-clinic/shared'
 
@@ -15,8 +16,7 @@ const MINUTES_IN_DAY = 24 * 60
 const openingHours: MinuteRange = { start: 9 * 60, end: 20 * 60 }
 
 export const toMinuteRange = ({ startsAt, endsAt }: TimeRange): MinuteRange => {
-  const [hours, minutes] = clinicTime(startsAt).split(':').map(Number)
-  const start = hours * 60 + minutes
+  const start = toMinutes(clinicTime(startsAt))
   const duration = (Date.parse(endsAt) - Date.parse(startsAt)) / 60_000
   // One that goes past midnight is shown until the end of the day.
   return { start, end: Math.min(start + duration, MINUTES_IN_DAY) }
@@ -53,9 +53,3 @@ export const freeSlots = (visible: MinuteRange, busy: MinuteRange[]) =>
           start < slot + APPOINTMENT_STEP_MINUTES && slot < end,
       ),
   )
-
-// 570 as '09:30'.
-export const formatMinutes = (minutes: number) => {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
-}

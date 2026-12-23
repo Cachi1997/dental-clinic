@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  formatMinutes,
-  freeSlots,
-  toMinuteRange,
-  visibleRange,
-} from './day-layout'
+import { formatMinutes } from '@dental-clinic/shared'
+import { freeSlots, toMinuteRange, visibleRange } from './day-layout'
 
 const range = (start: string, end: string) =>
   toMinuteRange({

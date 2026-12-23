@@ -5,6 +5,7 @@ import { appointmentsRouter } from './modules/appointments/appointments.routes'
 import { chairsRouter } from './modules/chairs/chairs.routes'
 import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
+import { openingHoursRouter } from './modules/opening-hours/opening-hours.routes'
 import { patientsRouter } from './modules/patients/patients.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
 
@@ -19,6 +20,7 @@ app.use('/api/patients', patientsRouter)
 app.use('/api/practitioners', practitionersRouter)
 app.use('/api/chairs', chairsRouter)
 app.use('/api/appointments', appointmentsRouter)
+app.use('/api/opening-hours', openingHoursRouter)
 
 app.get('/api/health', async (_req, res) => {
   try {

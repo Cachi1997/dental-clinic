@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import {
   APPOINTMENT_STEP_MINUTES,
   clinicTime,
+  formatMinutes,
   type Appointment,
   type AppointmentStatus,
   type Chair,
@@ -12,7 +13,6 @@ import {
   statusLabels,
 } from './appointments.format'
 import {
-  formatMinutes,
   freeSlots,
   slotsIn,
   toMinuteRange,
