@@ -118,11 +118,26 @@ describe('GET /api/appointments', () => {
     expect(asAppointments(response.body).map(({ id }) => id)).toEqual([2, 3])
   })
 
-  it('requires the range', async () => {
+  it('has no end without the final day', async () => {
+    const times = [
+      ['2027-03-09T10:00:00-03:00', '2027-03-09T10:30:00-03:00'],
+      ['2027-03-10T10:00:00-03:00', '2027-03-10T10:30:00-03:00'],
+      ['2028-03-10T10:00:00-03:00', '2028-03-10T10:30:00-03:00'],
+    ]
+    for (const [startsAt, endsAt] of times) {
+      await createAppointment({ startsAt, endsAt })
+    }
+
+    const response = await request(app).get(URL).query({ from: '2027-03-10' })
+
+    expect(asAppointments(response.body).map(({ id }) => id)).toEqual([2, 3])
+  })
+
+  it('requires the first day', async () => {
     const response = await request(app).get(URL)
 
     expect(response.status).toBe(400)
-    expect(Object.keys(asErrors(response.body))).toEqual(['from', 'to'])
+    expect(Object.keys(asErrors(response.body))).toEqual(['from'])
   })
 
   it('rejects a range that ends before it starts', async () => {

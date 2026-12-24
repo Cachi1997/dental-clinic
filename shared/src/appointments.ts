@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { chairSchema } from './chairs'
-import { dateSchema, idSchema } from './common'
+import { dateSchema, idSchema, optionalDate } from './common'
 import { patientSchema } from './patients'
 import { practitionerSchema } from './practitioners'
 
@@ -60,10 +60,11 @@ export const appointmentStatusSchema = z.object({
   status: z.enum(appointmentStatuses, 'Elegí un estado válido'),
 })
 
-// Both days are included, so a single day has the same from and to.
+// Both days are included, so a single day has the same from and to. Without a
+// final day, the range has no end.
 export const appointmentRangeSchema = z
-  .object({ from: dateSchema, to: dateSchema })
-  .refine(({ from, to }) => to >= from, {
+  .object({ from: dateSchema, to: optionalDate })
+  .refine(({ from, to }) => !to || to >= from, {
     message: 'La fecha final no puede ser anterior a la inicial',
     path: ['to'],
   })

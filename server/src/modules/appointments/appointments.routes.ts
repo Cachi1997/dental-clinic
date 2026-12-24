@@ -59,7 +59,8 @@ const sendFailure = (res: Response, reason: AppointmentFailure) => {
 }
 
 // GET /api/appointments?from=2026-12-21&to=2026-12-26 returns the appointments
-// that start on those days, both included. The range is required.
+// that start on those days, both included. Without `to`, it also returns all the
+// later ones.
 appointmentsRouter.get('/', async (req, res) => {
   const { data, errors } = parseBody(appointmentRangeSchema, req.query)
   if (!data) {

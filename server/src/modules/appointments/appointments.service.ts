@@ -99,7 +99,9 @@ export const listAppointments = async ({
   to,
 }: AppointmentRange): Promise<Appointment[]> => {
   const rows = await prisma.appointment.findMany({
-    where: { startsAt: { gte: dayStart(from), lt: dayEnd(to) } },
+    where: {
+      startsAt: { gte: dayStart(from), ...(to && { lt: dayEnd(to) }) },
+    },
     orderBy: [{ startsAt: 'asc' }, { chair: { number: 'asc' } }],
     include: withDetails,
   })

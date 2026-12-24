@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   openingProfileOn,
@@ -15,6 +16,7 @@ import {
   useOpeningProfiles,
   useSetDefaultProfile,
 } from './opening-profiles.queries'
+import { OutsideHoursNotice } from './OutsideHoursNotice'
 import { findOwner, OWNER_PARAM, ownerName } from './profile-owner'
 
 const action =
@@ -67,12 +69,14 @@ export function OpeningProfilesPage() {
                 ))}
             </SelectField>
           </div>
-          {/* Another owner starts without the error of the previous one. */}
-          <OwnerProfiles
-            key={owner?.id}
-            profiles={profiles.data}
-            owner={owner}
-          />
+          {/* Another owner starts without the state of the previous one. */}
+          <Fragment key={owner?.id}>
+            <OutsideHoursNotice
+              profiles={profiles.data}
+              practitionerId={owner?.id ?? null}
+            />
+            <OwnerProfiles profiles={profiles.data} owner={owner} />
+          </Fragment>
         </>
       ) : failed?.error ? (
         <QueryError

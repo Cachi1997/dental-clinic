@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { appointmentSchema, type DraftAppointment } from '@dental-clinic/shared'
+import {
+  appointmentSchema,
+  today,
+  type DraftAppointment,
+} from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
 const appointmentsSchema = appointmentSchema.array()
@@ -12,6 +16,23 @@ export const useDayAppointments = (date: string) =>
         `/appointments?${new URLSearchParams({ from: date, to: date })}`,
         appointmentsSchema,
       ),
+  })
+
+// The appointments that are still going to happen, from now on.
+export const useUpcomingAppointments = () =>
+  useQuery({
+    queryKey: ['appointments', 'upcoming'],
+    queryFn: async () => {
+      const appointments = await request(
+        `/appointments?${new URLSearchParams({ from: today() })}`,
+        appointmentsSchema,
+      )
+      const now = Date.now()
+      return appointments.filter(
+        ({ status, startsAt }) =>
+          status === 'SCHEDULED' && Date.parse(startsAt) > now,
+      )
+    },
   })
 
 export const useCreateAppointment = () => {
