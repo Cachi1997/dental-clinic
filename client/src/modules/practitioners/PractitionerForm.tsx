@@ -25,6 +25,7 @@ const newPractitioner: DraftPractitioner = {
   lastName: '',
   documentType: 'DNI',
   documentNumber: '',
+  licenseNumber: '',
   isActive: true,
 }
 
@@ -46,7 +47,9 @@ export function PractitionerForm({
     DraftPractitioner
   >({
     resolver: zodResolver(draftPractitionerSchema),
-    defaultValues: practitioner ?? newPractitioner,
+    defaultValues: practitioner
+      ? { ...practitioner, licenseNumber: practitioner.licenseNumber ?? '' }
+      : newPractitioner,
   })
 
   const onSubmit = handleSubmit(async (draft) => {
@@ -96,6 +99,12 @@ export function PractitionerForm({
           required
           error={errors.documentNumber?.message}
           {...register('documentNumber')}
+        />
+        <TextField
+          label="Matrícula"
+          hint="Sale en los presupuestos impresos. Por ejemplo, MN 12345."
+          error={errors.licenseNumber?.message}
+          {...register('licenseNumber')}
         />
       </div>
       <CheckboxField

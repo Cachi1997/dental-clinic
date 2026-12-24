@@ -2,6 +2,7 @@ import { Router, type Response } from 'express'
 import {
   draftTreatmentPlanSchema,
   treatmentPlanAnswerSchema,
+  treatmentPlanRevisionSchema,
 } from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
 import {
@@ -9,6 +10,7 @@ import {
   createTreatmentPlan,
   findTreatmentPlan,
   listTreatmentPlans,
+  reviseTreatmentPlan,
   type TreatmentPlanFailure,
 } from './treatment-plans.service'
 
@@ -24,6 +26,11 @@ const sendFailure = (res: Response, reason: TreatmentPlanFailure) => {
     case 'already_answered':
       res.status(409).json({
         message: 'El presupuesto ya cambió de estado. Actualizá la página',
+      })
+      return
+    case 'not_pending':
+      res.status(409).json({
+        message: 'Solo se puede corregir un presupuesto pendiente',
       })
       return
     case 'patient_not_found':
@@ -95,6 +102,27 @@ treatmentPlansRouter.post('/', async (req, res) => {
     return
   }
   res.status(201).json(result.treatmentPlan)
+})
+
+treatmentPlansRouter.put('/:id', async (req, res) => {
+  const id = parseId(req.params.id)
+  if (id === null) {
+    res.status(404).json(NOT_FOUND)
+    return
+  }
+
+  const { data, errors } = parseBody(treatmentPlanRevisionSchema, req.body)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+
+  const result = await reviseTreatmentPlan(id, data)
+  if (!result.ok) {
+    sendFailure(res, result.reason)
+    return
+  }
+  res.json(result.treatmentPlan)
 })
 
 treatmentPlansRouter.put('/:id/status', async (req, res) => {

@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest'
-import { draftTreatmentPlanSchema, planTotals } from './treatment-plans'
+import {
+  draftTreatmentPlanSchema,
+  planTotals,
+  reviseItems,
+} from './treatment-plans'
 
 const item = (
   unitPrice: number,
@@ -35,4 +39,27 @@ it('requires at least one procedure', () => {
   expect(result.error?.issues.map(({ message }) => message)).toEqual([
     'Elegí al menos una prestación',
   ])
+})
+
+it('separates what stays, what goes and what is new', () => {
+  const [first, second, cleaning] = [1, 1, 2].map((procedureId, index) => ({
+    id: index + 1,
+    procedure: { id: procedureId },
+  }))
+  const items = [first!, second!, cleaning!]
+
+  expect(
+    reviseItems(items, [
+      { procedureId: 1, quantity: 1 },
+      { procedureId: 2, quantity: 3 },
+      { procedureId: 3, quantity: 1 },
+    ]),
+  ).toEqual({
+    kept: [first, cleaning],
+    removed: [second],
+    added: [
+      { procedureId: 2, quantity: 2 },
+      { procedureId: 3, quantity: 1 },
+    ],
+  })
 })

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Procedure } from '@dental-clinic/shared'
-import { describeCoverage, previewLines } from './treatment-plans.format'
+import type { Procedure, TreatmentPlanItem } from '@dental-clinic/shared'
+import {
+  describeCoverage,
+  previewLines,
+  toQuantities,
+} from './treatment-plans.format'
 
 const procedure = (id: number, name: string, price: number): Procedure => ({
   id,
@@ -45,6 +49,28 @@ describe('previewLines', () => {
         coveragePercentage: null,
         coverageAmount: null,
       },
+    ])
+  })
+
+  it('keeps the price of what the plan already had', () => {
+    const item: TreatmentPlanItem = {
+      id: 7,
+      procedure: { id: 1, name: 'Obturación' },
+      unitPrice: 40000,
+      coveragePercentage: null,
+      coverageAmount: null,
+      performedOn: null,
+    }
+    const chosen = [{ procedureId: 1, quantity: 2 }]
+
+    expect(toQuantities([item, item])).toEqual(chosen)
+    expect(
+      previewLines(chosen, procedures, coverages, [item]).map(
+        ({ key, unitPrice }) => [key, unitPrice],
+      ),
+    ).toEqual([
+      [7, 40000],
+      ['1-0', 48000],
     ])
   })
 

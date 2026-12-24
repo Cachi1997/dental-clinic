@@ -1,8 +1,11 @@
 import {
+  reviseItems,
   today,
   type DraftTreatmentPlan,
+  type ProcedureQuantity,
   type TreatmentPlan,
   type TreatmentPlanAnswer,
+  type TreatmentPlanRevision,
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
@@ -11,6 +14,7 @@ import { findPatientCoverages } from '../insurance-plans/coverages.service'
 export type TreatmentPlanFailure =
   | 'not_found'
   | 'already_answered'
+  | 'not_pending'
   | 'patient_not_found'
   | 'practitioner_not_found'
   | 'practitioner_inactive'
@@ -23,7 +27,9 @@ export type SaveTreatmentPlanResult =
 
 const withDetails = {
   patient: { select: { id: true, firstName: true, lastName: true } },
-  practitioner: { select: { id: true, firstName: true, lastName: true } },
+  practitioner: {
+    select: { id: true, firstName: true, lastName: true, licenseNumber: true },
+  },
   items: {
     orderBy: { id: 'asc' },
     include: { procedure: { select: { id: true, name: true } } },
@@ -77,61 +83,135 @@ export const findTreatmentPlan = async (
   return row ? toTreatmentPlan(row) : null
 }
 
-// The prices and the coverages are copied here, once. Later changes to the
-// catalogue, to the plan or to the insurance of the patient do not reach the
-// treatment plans that already exist.
-export const createTreatmentPlan = async ({
-  patientId,
-  practitionerId,
-  procedures: chosen,
-}: DraftTreatmentPlan): Promise<SaveTreatmentPlanResult> => {
-  const [patientCoverages, practitioner, procedures] = await Promise.all([
+// What is needed to make items: the current prices and coverages.
+const findSources = async (patientId: number, chosen: ProcedureQuantity[]) => {
+  const [patientCoverages, procedures] = await Promise.all([
     findPatientCoverages(patientId),
-    prisma.practitioner.findUnique({
-      where: { id: practitionerId },
-      select: { isActive: true },
-    }),
     prisma.procedure.findMany({
       where: { id: { in: chosen.map(({ procedureId }) => procedureId) } },
       select: { id: true, price: true, isActive: true },
     }),
   ])
-  if (!patientCoverages) return { ok: false, reason: 'patient_not_found' }
-  if (!practitioner) return { ok: false, reason: 'practitioner_not_found' }
-  if (!practitioner.isActive) {
-    return { ok: false, reason: 'practitioner_inactive' }
-  }
-  if (procedures.length < chosen.length) {
-    return { ok: false, reason: 'procedure_not_found' }
-  }
-  if (procedures.some(({ isActive }) => !isActive)) {
-    return { ok: false, reason: 'procedure_inactive' }
-  }
+  return patientCoverages && { ...patientCoverages, procedures }
+}
 
-  const items = chosen.flatMap(({ procedureId, quantity }) => {
-    const { price } = procedures.find(({ id }) => id === procedureId)!
-    const coverage = patientCoverages.coverages.find(
-      ({ procedure }) => procedure.id === procedureId,
-    )
+type Sources = NonNullable<Awaited<ReturnType<typeof findSources>>>
+
+// The prices and the coverages are copied here, once. Later changes to the
+// catalogue, to the plan or to the insurance of the patient do not reach the
+// items that already exist.
+const buildItems = (
+  chosen: ProcedureQuantity[],
+  { procedures, coverages }: Sources,
+) => {
+  const items = []
+  for (const { procedureId, quantity } of chosen) {
+    const procedure = procedures.find(({ id }) => id === procedureId)
+    if (!procedure) return { ok: false, reason: 'procedure_not_found' } as const
+    if (!procedure.isActive) {
+      return { ok: false, reason: 'procedure_inactive' } as const
+    }
+    const coverage = coverages.find((item) => item.procedure.id === procedureId)
     // One item for each unit.
-    return Array.from({ length: quantity }, () => ({
-      procedureId,
-      unitPrice: price,
-      coveragePercentage: coverage?.coveragePercentage ?? null,
-      coverageAmount: coverage?.coverageAmount ?? null,
-    }))
+    for (let unit = 0; unit < quantity; unit++) {
+      items.push({
+        procedureId,
+        unitPrice: procedure.price,
+        coveragePercentage: coverage?.coveragePercentage ?? null,
+        coverageAmount: coverage?.coverageAmount ?? null,
+      })
+    }
+  }
+  return { ok: true, items } as const
+}
+
+const checkPractitioner = async (id: number) => {
+  const practitioner = await prisma.practitioner.findUnique({
+    where: { id },
+    select: { isActive: true },
   })
+  if (!practitioner) return 'practitioner_not_found'
+  return practitioner.isActive ? null : 'practitioner_inactive'
+}
+
+export const createTreatmentPlan = async ({
+  patientId,
+  practitionerId,
+  procedures: chosen,
+}: DraftTreatmentPlan): Promise<SaveTreatmentPlanResult> => {
+  const [sources, practitionerFailure] = await Promise.all([
+    findSources(patientId, chosen),
+    checkPractitioner(practitionerId),
+  ])
+  if (!sources) return { ok: false, reason: 'patient_not_found' }
+  if (practitionerFailure) return { ok: false, reason: practitionerFailure }
+
+  const built = buildItems(chosen, sources)
+  if (!built.ok) return built
 
   const row = await prisma.treatmentPlan.create({
     data: {
       patientId,
       practitionerId,
       createdOn: new Date(today()),
-      items: { create: items },
+      items: { create: built.items },
     },
     include: withDetails,
   })
   return { ok: true, treatmentPlan: toTreatmentPlan(row) }
+}
+
+// Corrects a pending plan. Once the patient has answered, what they answered to
+// cannot change.
+export const reviseTreatmentPlan = async (
+  id: number,
+  { practitionerId, procedures: chosen }: TreatmentPlanRevision,
+): Promise<SaveTreatmentPlanResult> => {
+  const current = await prisma.treatmentPlan.findUnique({
+    where: { id },
+    select: { patientId: true, practitionerId: true },
+  })
+  if (!current) return { ok: false, reason: 'not_found' }
+
+  // The plan can keep a practitioner who is not active anymore.
+  if (practitionerId !== current.practitionerId) {
+    const failure = await checkPractitioner(practitionerId)
+    if (failure) return { ok: false, reason: failure }
+  }
+  const sources = await findSources(current.patientId, chosen)
+  if (!sources) return { ok: false, reason: 'patient_not_found' }
+
+  return prisma.$transaction(async (tx) => {
+    // Changes nothing, but locks the row: an answer or another correction that
+    // arrives now waits until this one ends.
+    const { count } = await tx.treatmentPlan.updateMany({
+      where: { id, status: 'PENDING' },
+      data: { status: 'PENDING' },
+    })
+    if (count === 0) return { ok: false, reason: 'not_pending' }
+
+    const items = await tx.treatmentPlanItem.findMany({
+      where: { treatmentPlanId: id },
+      orderBy: { id: 'asc' },
+      select: { id: true, procedure: { select: { id: true } } },
+    })
+    const { removed, added } = reviseItems(items, chosen)
+    const built = buildItems(added, sources)
+    if (!built.ok) return built
+
+    const row = await tx.treatmentPlan.update({
+      where: { id },
+      data: {
+        practitionerId,
+        items: {
+          deleteMany: { id: { in: removed.map((item) => item.id) } },
+          create: built.items,
+        },
+      },
+      include: withDetails,
+    })
+    return { ok: true, treatmentPlan: toTreatmentPlan(row) }
+  })
 }
 
 // A pending plan is approved or rejected, and an answer can be undone. To

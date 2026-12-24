@@ -4,6 +4,7 @@ import {
   treatmentPlanSchema,
   type DraftTreatmentPlan,
   type TreatmentPlanAnswer,
+  type TreatmentPlanRevision,
 } from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
@@ -45,6 +46,16 @@ export const useCreateTreatmentPlan = () =>
       request('/treatment-plans', treatmentPlanSchema, {
         method: 'POST',
         body: draft,
+      }),
+    onSuccess: useInvalidateTreatmentPlans(),
+  })
+
+export const useReviseTreatmentPlan = (id: number) =>
+  useMutation({
+    mutationFn: (revision: TreatmentPlanRevision) =>
+      request(`/treatment-plans/${id}`, treatmentPlanSchema, {
+        method: 'PUT',
+        body: revision,
       }),
     onSuccess: useInvalidateTreatmentPlans(),
   })

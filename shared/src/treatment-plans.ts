@@ -7,6 +7,7 @@ import {
   priceSchema,
   procedureQuantitiesSchema,
   procedureSchema,
+  type ProcedureQuantity,
 } from './procedures'
 
 export const treatmentPlanStatuses = [
@@ -25,6 +26,11 @@ export const draftTreatmentPlanSchema = z.object({
     .int('Elegí un profesional')
     .positive('Elegí un profesional'),
   procedures: procedureQuantitiesSchema.min(1, 'Elegí al menos una prestación'),
+})
+
+// A plan is corrected without changing its patient: the coverages are theirs.
+export const treatmentPlanRevisionSchema = draftTreatmentPlanSchema.omit({
+  patientId: true,
 })
 
 // What the patient answers, or back to pending to correct a mistake. A plan is
@@ -56,6 +62,7 @@ export const treatmentPlanSchema = z.object({
     id: true,
     firstName: true,
     lastName: true,
+    licenseNumber: true,
   }),
   items: z.array(treatmentPlanItemSchema),
 })
@@ -63,9 +70,36 @@ export const treatmentPlanSchema = z.object({
 export type TreatmentPlan = z.infer<typeof treatmentPlanSchema>
 export type TreatmentPlanItem = z.infer<typeof treatmentPlanItemSchema>
 export type DraftTreatmentPlan = z.infer<typeof draftTreatmentPlanSchema>
+export type TreatmentPlanRevision = z.infer<typeof treatmentPlanRevisionSchema>
 export type TreatmentPlanAnswer = z.infer<
   typeof treatmentPlanAnswerSchema
 >['status']
+
+// Compares the items of a plan with what is chosen when correcting it. The ones
+// that stay keep their price and coverage; the added ones take the current.
+export const reviseItems = <Item extends { procedure: { id: number } }>(
+  items: Item[],
+  chosen: ProcedureQuantity[],
+) => {
+  const missing = new Map(
+    chosen.map(({ procedureId, quantity }) => [procedureId, quantity]),
+  )
+  const kept: Item[] = []
+  const removed: Item[] = []
+  for (const item of items) {
+    const quantity = missing.get(item.procedure.id) ?? 0
+    if (quantity > 0) {
+      kept.push(item)
+      missing.set(item.procedure.id, quantity - 1)
+    } else {
+      removed.push(item)
+    }
+  }
+  const added = [...missing]
+    .filter(([, quantity]) => quantity > 0)
+    .map(([procedureId, quantity]) => ({ procedureId, quantity }))
+  return { kept, removed, added }
+}
 
 // Adding decimals leaves remainders such as 0.30000000000000004.
 const toCents = (value: number) => Math.round(value * 100) / 100

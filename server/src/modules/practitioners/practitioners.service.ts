@@ -17,6 +17,7 @@ const toPractitioner = (row: PractitionerRow): Practitioner => ({
   lastName: row.lastName,
   documentType: row.documentType,
   documentNumber: row.documentNumber,
+  licenseNumber: row.licenseNumber,
   isActive: row.isActive,
 })
 

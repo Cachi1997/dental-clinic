@@ -2,11 +2,12 @@ import { useRef, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import type { TreatmentPlan, TreatmentPlanAnswer } from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { Letterhead } from '../../components/Letterhead'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { PlanItemsTable } from './PlanItemsTable'
-import { statusLabels } from './treatment-plans.format'
+import { statusLabels, toPlanLine } from './treatment-plans.format'
 import {
   useAnswerTreatmentPlan,
   useTreatmentPlan,
@@ -18,9 +19,31 @@ export function TreatmentPlanPage() {
 
   return (
     <>
+      <Letterhead />
       <PageHeader
         title={plan ? `Presupuesto N.º ${plan.id}` : 'Presupuesto'}
         back={{ to: '/presupuestos', label: 'Presupuestos' }}
+        actions={
+          plan && (
+            <div className="flex flex-wrap gap-3">
+              {plan.status === 'PENDING' && (
+                <Link
+                  to={`/presupuestos/${plan.id}/editar`}
+                  className={secondaryButton}
+                >
+                  Corregir
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className={secondaryButton}
+              >
+                Imprimir
+              </button>
+            </div>
+          )
+        }
       />
       {plan ? (
         <Details key={plan.id} plan={plan} />
@@ -44,20 +67,25 @@ function Details({ plan }: { plan: TreatmentPlan }) {
 
   return (
     <div className="space-y-6">
-      <dl className="grid gap-x-8 gap-y-5 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-5 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 print:grid-cols-3">
         <Detail label="Paciente">
           <Link
             to={`/pacientes/${patient.id}`}
-            className="text-brand hover:underline"
+            className="text-brand hover:underline print:text-ink"
           >
             {patient.lastName}, {patient.firstName}
           </Link>
         </Detail>
         <Detail label="Profesional">
           {practitioner.lastName}, {practitioner.firstName}
+          {practitioner.licenseNumber && (
+            <span className="block text-sm">
+              Matrícula {practitioner.licenseNumber}
+            </span>
+          )}
         </Detail>
         <Detail label="Fecha">{formatDate(plan.createdOn)}</Detail>
-        <Detail label="Estado">
+        <Detail label="Estado" className="print:hidden">
           <span ref={statusRef} role="status" tabIndex={-1}>
             {statusLabels[plan.status]}
             {answeredOn && ` el ${formatDate(answeredOn)}`}
@@ -65,16 +93,10 @@ function Details({ plan }: { plan: TreatmentPlan }) {
         </Detail>
       </dl>
       <div>
-        <PlanItemsTable
-          lines={items.map((item) => ({
-            ...item,
-            key: item.id,
-            name: item.procedure.name,
-          }))}
-        />
-        <p className="mt-2 text-sm text-muted">
-          Los precios y la cobertura son los del {formatDate(plan.createdOn)}.
-          No cambian aunque cambie el catálogo.
+        <PlanItemsTable lines={items.map(toPlanLine)} />
+        <p className="mt-2 text-sm text-muted print:hidden">
+          Cada prestación conserva el precio y la cobertura del día en que se
+          agregó. No cambian aunque cambie el catálogo.
         </p>
       </div>
       {plan.status !== 'COMPLETED' && (
@@ -113,7 +135,7 @@ function Answer({
   )
 
   return (
-    <div>
+    <div className="print:hidden">
       <div className="flex flex-wrap gap-3">
         {plan.status === 'PENDING' ? (
           <>
@@ -133,9 +155,17 @@ function Answer({
   )
 }
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+function Detail({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className?: string
+  children: ReactNode
+}) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="wrap-anywhere">{children}</dd>
     </div>

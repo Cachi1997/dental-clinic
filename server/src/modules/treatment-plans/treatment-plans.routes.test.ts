@@ -46,6 +46,7 @@ beforeEach(async () => {
       lastName: 'Suárez',
       documentType: 'DNI',
       documentNumber: '1',
+      licenseNumber: 'MN 12345',
     },
   })
   for (const [name, price] of [
@@ -112,7 +113,12 @@ describe('POST /api/treatment-plans', () => {
       rejectedOn: null,
       completedOn: null,
       patient: { id: 1, firstName: 'Ana', lastName: 'Pérez' },
-      practitioner: { id: 1, firstName: 'Gabriel', lastName: 'Suárez' },
+      practitioner: {
+        id: 1,
+        firstName: 'Gabriel',
+        lastName: 'Suárez',
+        licenseNumber: 'MN 12345',
+      },
     })
     expect(summary(plan)).toEqual([
       ['Obturación', 48000, 30, null],
@@ -216,6 +222,105 @@ describe('GET /api/treatment-plans', () => {
 
   it.each(['99', 'abc'])('returns 404 for the plan %s', async (id) => {
     expect((await request(app).get(`${URL}/${id}`)).status).toBe(404)
+  })
+})
+
+describe('PUT /api/treatment-plans/:id', () => {
+  const put = (id: number | string, overrides: Record<string, unknown> = {}) =>
+    request(app)
+      .put(`${URL}/${id}`)
+      .send({
+        practitionerId: draft.practitionerId,
+        procedures: draft.procedures,
+        ...overrides,
+      })
+
+  it('keeps the price of what stays, and adds with the current one', async () => {
+    const plan = await createPlan()
+    await prisma.procedure.updateMany({ data: { price: 99999 } })
+    await prisma.coverage.deleteMany({ where: { procedureId: 1 } })
+
+    const response = await put(plan.id, {
+      procedures: [
+        { procedureId: 1, quantity: 3 },
+        { procedureId: 2, quantity: 2 },
+      ],
+    })
+    const revised = asPlan(response.body)
+
+    expect(response.status).toBe(200)
+    expect(summary(revised)).toEqual([
+      ['Obturación', 48000, 30, null],
+      ['Obturación', 48000, 30, null],
+      ['Limpieza', 35000, null, 5000],
+      ['Obturación', 99999, null, null],
+      ['Limpieza', 99999, null, 5000],
+    ])
+    expect(await get(plan.id)).toEqual(revised)
+  })
+
+  it('changes nothing when the same is sent', async () => {
+    const plan = await createPlan()
+
+    expect(asPlan((await put(plan.id)).body)).toEqual(plan)
+  })
+
+  it('does not change the patient', async () => {
+    const { id } = await createPlan()
+
+    const response = await put(id, { patientId: 2 })
+
+    expect(asPlan(response.body).patient.id).toBe(1)
+  })
+
+  it.each(['APPROVED', 'REJECTED'])('rejects a plan %s', async (status) => {
+    const { id } = await createPlan()
+    await putStatus(id, status)
+    const answered = await get(id)
+
+    const response = await put(id, {
+      procedures: [{ procedureId: 1, quantity: 1 }],
+    })
+
+    expect(response.status).toBe(409)
+    expect(await get(id)).toEqual(answered)
+  })
+
+  it('keeps what is not active anymore, but does not add it', async () => {
+    const plan = await createPlan()
+    await prisma.procedure.updateMany({ data: { isActive: false } })
+    await prisma.practitioner.updateMany({ data: { isActive: false } })
+
+    const same = await put(plan.id)
+    const more = await put(plan.id, {
+      procedures: [{ procedureId: 1, quantity: 3 }],
+    })
+
+    expect(same.status).toBe(200)
+    expect(more.body).toEqual({
+      errors: { procedures: 'Una de las prestaciones elegidas no está activa' },
+    })
+    expect(await get(plan.id)).toEqual(plan)
+  })
+
+  it.each([
+    ['practitionerId', { practitionerId: 99 }],
+    ['procedures', { procedures: [] }],
+    ['procedures', { procedures: [{ procedureId: 99, quantity: 1 }] }],
+  ])('rejects a wrong %s', async (field, overrides) => {
+    const plan = await createPlan()
+
+    const response = await put(plan.id, overrides)
+
+    expect(response.status).toBe(400)
+    expect(Object.keys((response.body as { errors: object }).errors)).toEqual([
+      field,
+    ])
+    expect(await get(plan.id)).toEqual(plan)
+  })
+
+  it.each(['99', 'abc'])('returns 404 for the plan %s', async (id) => {
+    expect((await put(id)).status).toBe(404)
   })
 })
 

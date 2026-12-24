@@ -53,6 +53,8 @@ export function PractitionersPage() {
                 onEdit={() => setEditing(practitioner.id)}
               >
                 {formatDocument(practitioner)}
+                {practitioner.licenseNumber &&
+                  `, matrícula ${practitioner.licenseNumber}`}
               </EditableRow>
             )
           }}

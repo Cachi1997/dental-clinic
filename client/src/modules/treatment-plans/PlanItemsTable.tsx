@@ -5,7 +5,7 @@ import type { PlanLine } from './treatment-plans.format'
 const cell = 'px-3 py-2 text-right sm:px-4'
 const nameCell =
   'col-span-3 px-3 pt-2 text-left font-normal wrap-anywhere sm:px-4 sm:pb-2'
-const row = 'grid grid-cols-3 sm:table-row'
+const row = 'grid grid-cols-3 break-inside-avoid sm:table-row'
 
 const formatCovered = (line: PlanLine) => {
   const covered = formatPrice(
@@ -18,7 +18,8 @@ const formatCovered = (line: PlanLine) => {
 
 // Each procedure with what the insurance covers and what the patient pays, and
 // the totals. On small screens the name goes above its amounts. Browsers stop
-// treating a table as such when its display changes, so the roles say it.
+// treating a table as such when its display changes, so the roles say it. On
+// paper a footer is repeated on every page, so the totals are a usual row.
 export function PlanItemsTable({ lines }: { lines: PlanLine[] }) {
   const totals = planTotals(lines)
 
@@ -82,7 +83,7 @@ export function PlanItemsTable({ lines }: { lines: PlanLine[] }) {
         </tbody>
         <tfoot
           role="rowgroup"
-          className="block sm:table-footer-group border-t border-line font-semibold"
+          className="block sm:table-footer-group print:table-row-group border-t border-line font-semibold"
         >
           <tr role="row" className={row}>
             <th

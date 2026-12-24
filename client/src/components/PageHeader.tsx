@@ -17,7 +17,7 @@ export function PageHeader({ title, back, actions }: PageHeaderProps) {
       {back && (
         <Link
           to={back.to}
-          className="mb-2 inline-block text-sm text-brand hover:underline"
+          className="mb-2 inline-block text-sm text-brand hover:underline print:hidden"
         >
           ← {back.label}
         </Link>
@@ -26,7 +26,7 @@ export function PageHeader({ title, back, actions }: PageHeaderProps) {
         <h1 className="min-w-0 text-2xl font-semibold text-balance wrap-anywhere">
           {title}
         </h1>
-        {actions}
+        {actions && <div className="print:hidden">{actions}</div>}
       </div>
     </div>
   )

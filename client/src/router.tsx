@@ -23,6 +23,7 @@ import { ProceduresPage } from './modules/procedures/ProceduresPage'
 import { EditScheduleBlockPage } from './modules/schedule-blocks/EditScheduleBlockPage'
 import { NewScheduleBlockPage } from './modules/schedule-blocks/NewScheduleBlockPage'
 import { ScheduleBlocksPage } from './modules/schedule-blocks/ScheduleBlocksPage'
+import { EditTreatmentPlanPage } from './modules/treatment-plans/EditTreatmentPlanPage'
 import { NewTreatmentPlanPage } from './modules/treatment-plans/NewTreatmentPlanPage'
 import { TreatmentPlanPage } from './modules/treatment-plans/TreatmentPlanPage'
 import { TreatmentPlansPage } from './modules/treatment-plans/TreatmentPlansPage'
@@ -52,6 +53,10 @@ export const router = createBrowserRouter([
           {
             path: 'presupuestos/:treatmentPlanId',
             element: <TreatmentPlanPage />,
+          },
+          {
+            path: 'presupuestos/:treatmentPlanId/editar',
+            element: <EditTreatmentPlanPage />,
           },
           { path: 'profesionales', element: <PractitionersPage /> },
           { path: 'sillones', element: <ChairsPage /> },

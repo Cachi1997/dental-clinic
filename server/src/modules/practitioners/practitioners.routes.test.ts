@@ -14,6 +14,7 @@ const draft: DraftPractitioner = {
   lastName: 'Suárez',
   documentType: 'DNI',
   documentNumber: '25123456',
+  licenseNumber: 'MN 12345',
   isActive: true,
 }
 
@@ -101,6 +102,12 @@ describe('POST /api/practitioners', () => {
     const { id, ...data } = asPractitioner(response.body)
     expect(id).toBeGreaterThan(0)
     expect(data).toEqual(draft)
+  })
+
+  it('does not require the license number', async () => {
+    const created = await createPractitioner({ licenseNumber: '' })
+
+    expect(created.licenseNumber).toBeNull()
   })
 
   it('reports the missing fields in Spanish', async () => {

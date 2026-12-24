@@ -15,7 +15,7 @@ const links = [
 // The menu is a bar at the top on small screens and a sidebar from md up.
 export function AppLayout() {
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr] print:block">
       <a
         href="#content"
         className="sr-only z-10 rounded-md bg-surface px-4 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -23,7 +23,7 @@ export function AppLayout() {
         Ir al contenido
       </a>
 
-      <header className="border-b border-line bg-surface px-4 pt-4 md:border-r md:border-b-0 md:py-6">
+      <header className="print:hidden border-b border-line bg-surface px-4 pt-4 md:border-r md:border-b-0 md:py-6">
         <div className="md:sticky md:top-6">
           <p className="flex items-center gap-3 font-semibold md:px-2">
             <img src="/favicon.svg" alt="" className="size-8" />
@@ -54,7 +54,7 @@ export function AppLayout() {
       </header>
 
       <main id="content" tabIndex={-1} className="min-w-0 outline-none">
-        <div className="mx-auto max-w-5xl has-data-wide:max-w-none px-4 py-6 md:px-8 md:py-10">
+        <div className="mx-auto max-w-5xl has-data-wide:max-w-none px-4 py-6 md:px-8 md:py-10 print:max-w-none print:p-0">
           <Outlet />
         </div>
       </main>

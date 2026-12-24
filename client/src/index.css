@@ -15,9 +15,14 @@
   --color-warning-soft: #fdf1d8;
 }
 
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
 @layer base {
   body {
-    @apply bg-canvas text-ink antialiased;
+    @apply bg-canvas text-ink antialiased print:bg-surface;
   }
 
   :focus-visible {

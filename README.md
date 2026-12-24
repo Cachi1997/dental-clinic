@@ -13,7 +13,9 @@ clinical notes, treatment plans and payments.
 > summer and winter: one is the default, and the others can replace it on some
 > dates. A practitioner can have profiles of their own. Holidays, vacations or
 > courses block the schedule of the clinic or of a practitioner. Treatment plans
-> keep the prices and the insurance coverage of the day when they were made.
+> keep the prices and the insurance coverage of the day when they were made, can be
+> corrected while they are pending, and are printed with the letterhead of the
+> clinic (`client/src/lib/clinic.ts`).
 
 ## Tech stack
 
