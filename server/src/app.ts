@@ -8,6 +8,7 @@ import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
 import { openingProfilesRouter } from './modules/opening-profiles/opening-profiles.routes'
 import { patientsRouter } from './modules/patients/patients.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
+import { proceduresRouter } from './modules/procedures/procedures.routes'
 import { scheduleBlocksRouter } from './modules/schedule-blocks/schedule-blocks.routes'
 
 export const app = express()
@@ -22,6 +23,7 @@ app.use('/api/practitioners', practitionersRouter)
 app.use('/api/chairs', chairsRouter)
 app.use('/api/appointments', appointmentsRouter)
 app.use('/api/opening-profiles', openingProfilesRouter)
+app.use('/api/procedures', proceduresRouter)
 app.use('/api/schedule-blocks', scheduleBlocksRouter)
 
 app.get('/api/health', async (_req, res) => {

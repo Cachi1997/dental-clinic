@@ -48,6 +48,8 @@ export function EditableList<T extends { id: number }>({
 type EditableRowProps = {
   title: string
   isInactive?: boolean
+  // To agree with the noun: 'Inactivo' or 'Inactiva'.
+  inactiveLabel?: string
   // Says what the button edits, because every row has the same one.
   editLabel: string
   onEdit: () => void
@@ -57,6 +59,7 @@ type EditableRowProps = {
 export function EditableRow({
   title,
   isInactive = false,
+  inactiveLabel = 'Inactivo',
   editLabel,
   onEdit,
   children,
@@ -68,7 +71,7 @@ export function EditableRow({
           {title}
           {isInactive && (
             <span className="ml-2 rounded-sm bg-canvas px-2 py-0.5 text-sm font-normal text-muted">
-              Inactivo
+              {inactiveLabel}
             </span>
           )}
         </p>

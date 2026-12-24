@@ -7,6 +7,7 @@ const links = [
   { to: '/sillones', label: 'Sillones' },
   { to: '/horarios', label: 'Horarios' },
   { to: '/bloqueos', label: 'Bloqueos' },
+  { to: '/prestaciones', label: 'Prestaciones' },
   { to: '/obras-sociales', label: 'Obras sociales' },
 ]
 

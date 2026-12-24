@@ -1,4 +1,5 @@
 import {
+  APPOINTMENT_STEP_MINUTES,
   clinicDate,
   clinicTime,
   type Appointment,
@@ -80,3 +81,13 @@ export const formatDuration = (minutes: number) => {
   if (rest === 0) return hours === 1 ? '1 hora' : `${hours} horas`
   return `${hours} h ${rest} min`
 }
+
+// From 15 minutes to 4 hours.
+const durations = Array.from(
+  { length: 16 },
+  (_, index) => (index + 1) * APPOINTMENT_STEP_MINUTES,
+)
+
+// The options of a duration, with the current one even if it is longer.
+export const durationsWith = (current?: number) =>
+  current && !durations.includes(current) ? [...durations, current] : durations

@@ -26,14 +26,8 @@ import { FormActions } from '../../components/FormActions'
 import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
 import { closedNotices } from '../opening-profiles/closed-notices'
-import { formatDuration } from './appointments.format'
+import { durationsWith, formatDuration } from './appointments.format'
 import { PatientPicker } from './PatientPicker'
-
-// From 15 minutes to 4 hours.
-const durations = Array.from(
-  { length: 16 },
-  (_, index) => (index + 1) * APPOINTMENT_STEP_MINUTES,
-)
 
 const { patientId, practitionerId, chairId } = draftAppointmentSchema.shape
 
@@ -98,13 +92,6 @@ export function AppointmentForm({
   const {
     field: { ref: patientRef, onChange: onPatientChange },
   } = useController({ control, name: 'patientId' })
-
-  // An appointment can already take longer than the usual options.
-  const current = defaultValues.duration
-  const options =
-    current && !durations.includes(current)
-      ? [...durations, current]
-      : durations
 
   const onSubmit = handleSubmit(async (draft) => {
     try {
@@ -175,7 +162,7 @@ export function AppointmentForm({
           error={errors.duration?.message}
           {...register('duration', { valueAsNumber: true })}
         >
-          {options.map((minutes) => (
+          {durationsWith(defaultValues.duration).map((minutes) => (
             <option key={minutes} value={minutes}>
               {formatDuration(minutes)}
             </option>
