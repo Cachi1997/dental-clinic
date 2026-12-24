@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { formatDocument } from '../../lib/format-document'
+import { TreatmentPlanList } from '../treatment-plans/TreatmentPlanList'
 import { formatAge, formatPhone, formatPlan } from './patients.format'
 import { usePatient } from './patients.queries'
 
@@ -55,6 +56,23 @@ export function PatientPage() {
         </section>
       )}
       <PatientDetails patient={patient} />
+      <section aria-labelledby="treatment-plans" className="mt-10">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="treatment-plans" className="text-lg font-semibold">
+            Presupuestos
+          </h2>
+          <Link
+            to={`/presupuestos/nuevo?paciente=${id}`}
+            className={secondaryButton}
+          >
+            Nuevo presupuesto
+          </Link>
+        </div>
+        <TreatmentPlanList
+          patientId={id}
+          emptyText="Todavía no tiene presupuestos."
+        />
+      </section>
     </>
   )
 }

@@ -12,7 +12,8 @@ clinical notes, treatment plans and payments.
 > attended, missed or cancelled. The opening hours are kept in profiles, such as
 > summer and winter: one is the default, and the others can replace it on some
 > dates. A practitioner can have profiles of their own. Holidays, vacations or
-> courses block the schedule of the clinic or of a practitioner.
+> courses block the schedule of the clinic or of a practitioner. Treatment plans
+> keep the prices and the insurance coverage of the day when they were made.
 
 ## Tech stack
 

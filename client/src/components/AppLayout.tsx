@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 const links = [
   { to: '/agenda', label: 'Agenda' },
   { to: '/pacientes', label: 'Pacientes' },
+  { to: '/presupuestos', label: 'Presupuestos' },
   { to: '/profesionales', label: 'Profesionales' },
   { to: '/sillones', label: 'Sillones' },
   { to: '/horarios', label: 'Horarios' },

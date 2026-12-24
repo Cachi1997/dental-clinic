@@ -27,9 +27,9 @@ import { FormActions } from '../../components/FormActions'
 import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
 import { closedNotices } from '../opening-profiles/closed-notices'
+import { ProcedureRows } from '../procedures/ProcedureRows'
 import { durationsWith, formatDuration } from './appointments.format'
 import { PatientPicker } from './PatientPicker'
-import { ProcedureRows } from './ProcedureRows'
 import { sumDurations } from './procedure-durations'
 
 const { patientId, practitionerId, chairId, procedures } =
@@ -62,7 +62,7 @@ const formSchema = z
     }
   })
 
-export type AppointmentFormValues = z.input<typeof formSchema>
+type FormValues = z.input<typeof formSchema>
 
 type AppointmentFormProps = {
   practitioners: Practitioner[]
@@ -71,7 +71,7 @@ type AppointmentFormProps = {
   openingProfiles: OpeningProfile[]
   // The current patient, when the appointment already exists.
   patient?: Appointment['patient']
-  defaultValues: DefaultValues<AppointmentFormValues>
+  defaultValues: DefaultValues<FormValues>
   onSave: (draft: DraftAppointment) => Promise<void>
   cancelTo: string
 }
@@ -91,11 +91,10 @@ export function AppointmentForm({
     register,
     handleSubmit,
     setError,
-    getValues,
     setFocus,
     setValue,
     formState: { errors, dirtyFields, isSubmitting },
-  } = useForm<AppointmentFormValues, unknown, DraftAppointment>({
+  } = useForm<FormValues, unknown, DraftAppointment>({
     resolver: zodResolver(formSchema),
     defaultValues,
   })
@@ -105,7 +104,9 @@ export function AppointmentForm({
   // React has to control this one: it can be set to a duration whose option
   // was not there before.
   const { field: durationField } = useController({ control, name: 'duration' })
-  const items = useWatch({ control, name: 'procedures' })
+  const {
+    field: { ref: itemsRef, value: items, onChange: onItemsChange },
+  } = useController({ control, name: 'procedures' })
   const suggested = sumDurations(items, procedures)
 
   // The duration follows the procedures until somebody chooses another one. An
@@ -169,13 +170,15 @@ export function AppointmentForm({
         </SelectField>
       </div>
       <ProcedureRows
+        ref={itemsRef}
         procedures={procedures}
-        items={items}
-        control={control}
-        register={register}
-        getValues={getValues}
+        value={items}
+        onChange={(next) => {
+          onItemsChange(next)
+          followProcedures(next)
+        }}
+        describe={({ durationMinutes }) => formatDuration(durationMinutes)}
         errors={errors.procedures}
-        onItemsChange={followProcedures}
       />
       <div className="grid items-start gap-5 sm:grid-cols-3">
         <TextField
@@ -249,7 +252,7 @@ export function AppointmentForm({
 }
 
 type ClosedNoticeProps = {
-  control: Control<AppointmentFormValues, unknown, DraftAppointment>
+  control: Control<FormValues, unknown, DraftAppointment>
   openingProfiles: OpeningProfile[]
   practitioners: Practitioner[]
 }

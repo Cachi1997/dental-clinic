@@ -10,6 +10,7 @@ import { patientsRouter } from './modules/patients/patients.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
 import { proceduresRouter } from './modules/procedures/procedures.routes'
 import { scheduleBlocksRouter } from './modules/schedule-blocks/schedule-blocks.routes'
+import { treatmentPlansRouter } from './modules/treatment-plans/treatment-plans.routes'
 
 export const app = express()
 
@@ -25,6 +26,7 @@ app.use('/api/appointments', appointmentsRouter)
 app.use('/api/opening-profiles', openingProfilesRouter)
 app.use('/api/procedures', proceduresRouter)
 app.use('/api/schedule-blocks', scheduleBlocksRouter)
+app.use('/api/treatment-plans', treatmentPlansRouter)
 
 app.get('/api/health', async (_req, res) => {
   try {

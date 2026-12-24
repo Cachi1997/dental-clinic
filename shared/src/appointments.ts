@@ -4,7 +4,7 @@ import { idSchema, momentSchema } from './common'
 import { APPOINTMENT_STEP_MINUTES } from './minutes'
 import { patientSchema } from './patients'
 import { practitionerSchema } from './practitioners'
-import { procedureSchema } from './procedures'
+import { procedureQuantitiesSchema, procedureSchema } from './procedures'
 
 export const appointmentStatuses = [
   'SCHEDULED',
@@ -18,29 +18,6 @@ export type AppointmentStatus = (typeof appointmentStatuses)[number]
 
 const STEP_IN_MS = APPOINTMENT_STEP_MINUTES * 60_000
 
-export const MAX_PROCEDURE_QUANTITY = 10
-const INVALID_QUANTITY = `La cantidad tiene que ser entre 1 y ${MAX_PROCEDURE_QUANTITY}`
-
-// What is going to be done in the appointment. It can be empty: sometimes it is
-// not known yet.
-const draftProceduresSchema = z
-  .array(
-    z.object({
-      procedureId: z.int('Elegí la prestación').positive('Elegí la prestación'),
-      quantity: z
-        .int(INVALID_QUANTITY)
-        .min(1, INVALID_QUANTITY)
-        .max(MAX_PROCEDURE_QUANTITY, INVALID_QUANTITY),
-    }),
-    'Indicá las prestaciones',
-  )
-  .refine(
-    (items) =>
-      new Set(items.map(({ procedureId }) => procedureId)).size ===
-      items.length,
-    'Hay una prestación repetida. Cambiá su cantidad',
-  )
-
 // The status is not here: a new appointment is always scheduled, and changing
 // the status is a separate action.
 export const draftAppointmentSchema = z
@@ -52,7 +29,8 @@ export const draftAppointmentSchema = z
     chairId: z.int('Elegí un sillón').positive('Elegí un sillón'),
     startsAt: momentSchema('Indicá cuándo empieza el turno'),
     endsAt: momentSchema('Indicá cuándo termina el turno'),
-    procedures: draftProceduresSchema,
+    // It can be empty: sometimes it is not known yet.
+    procedures: procedureQuantitiesSchema,
   })
   .refine(({ startsAt, endsAt }) => endsAt > startsAt, {
     message: 'El turno tiene que terminar después de empezar',

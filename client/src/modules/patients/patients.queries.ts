@@ -21,8 +21,9 @@ export const usePatients = (search: string, { enabled = true } = {}) =>
     placeholderData: keepPreviousData,
   })
 
-export const usePatient = (id: number) =>
+export const usePatient = (id: number, { enabled = true } = {}) =>
   useQuery({
+    enabled,
     queryKey: ['patients', id],
     queryFn: () => request(`/patients/${id}`, patientSchema),
   })
@@ -39,8 +40,9 @@ export const useSavePatient = (id?: number) => {
             body: draft,
           }),
     onSuccess: () => {
-      // Appointments show the name and the phone of the patient.
+      // Appointments and treatment plans show the name of the patient.
       void queryClient.invalidateQueries({ queryKey: ['appointments'] })
+      void queryClient.invalidateQueries({ queryKey: ['treatment-plans'] })
       return queryClient.invalidateQueries({ queryKey: ['patients'] })
     },
   })

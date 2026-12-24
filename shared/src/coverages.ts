@@ -6,7 +6,7 @@ const INVALID_AMOUNT = 'El monto tiene que ser mayor que 0'
 
 // What a plan pays for a procedure: a percentage of its price or a fixed
 // amount, never both. A procedure that the plan does not cover has no coverage.
-const coverageValues = {
+export const coverageValues = {
   coveragePercentage: z
     .number(INVALID_PERCENTAGE)
     .min(0, INVALID_PERCENTAGE)
@@ -47,17 +47,31 @@ export const coverageSchema = z.object({
   ...coverageValues,
 })
 
+// What the plan of a patient covers today. Nothing without a plan, or when the
+// insurer has no agreement with the clinic.
+export const patientCoveragesSchema = z.object({
+  insurancePlan: z
+    .object({
+      code: z.string(),
+      insurer: z.object({ name: z.string(), hasAgreement: z.boolean() }),
+    })
+    .nullable(),
+  coverages: z.array(coverageSchema),
+})
+
+export type PatientCoverages = z.infer<typeof patientCoveragesSchema>
 export type Coverage = z.infer<typeof coverageSchema>
+export type CoverageValues = Pick<
+  Coverage,
+  'coveragePercentage' | 'coverageAmount'
+>
 export type DraftCoverages = z.infer<typeof draftCoveragesSchema>
 
 // What the patient pays for a procedure. A coverage above the price leaves it
 // at 0: the patient does not receive the difference.
 export const patientShare = (
   price: number,
-  {
-    coveragePercentage,
-    coverageAmount,
-  }: Pick<Coverage, 'coveragePercentage' | 'coverageAmount'>,
+  { coveragePercentage, coverageAmount }: CoverageValues,
 ) => {
   const covered = coverageAmount ?? (price * (coveragePercentage ?? 0)) / 100
   return Math.max(0, Math.round((price - covered) * 100) / 100)

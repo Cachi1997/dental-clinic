@@ -1,0 +1,119 @@
+import { Router, type Response } from 'express'
+import {
+  draftTreatmentPlanSchema,
+  treatmentPlanAnswerSchema,
+} from '@dental-clinic/shared'
+import { parseBody, parseId } from '../../lib/validation'
+import {
+  answerTreatmentPlan,
+  createTreatmentPlan,
+  findTreatmentPlan,
+  listTreatmentPlans,
+  type TreatmentPlanFailure,
+} from './treatment-plans.service'
+
+export const treatmentPlansRouter = Router()
+
+const NOT_FOUND = { message: 'Presupuesto no encontrado' }
+
+const sendFailure = (res: Response, reason: TreatmentPlanFailure) => {
+  switch (reason) {
+    case 'not_found':
+      res.status(404).json(NOT_FOUND)
+      return
+    case 'already_answered':
+      res.status(409).json({
+        message: 'El presupuesto ya cambió de estado. Actualizá la página',
+      })
+      return
+    case 'patient_not_found':
+      res
+        .status(400)
+        .json({ errors: { patientId: 'El paciente elegido no existe' } })
+      return
+    case 'practitioner_not_found':
+      res.status(400).json({
+        errors: { practitionerId: 'El profesional elegido no existe' },
+      })
+      return
+    case 'practitioner_inactive':
+      res.status(400).json({
+        errors: { practitionerId: 'El profesional elegido no está activo' },
+      })
+      return
+    case 'procedure_not_found':
+      res.status(400).json({
+        errors: { procedures: 'Una de las prestaciones elegidas no existe' },
+      })
+      return
+    case 'procedure_inactive':
+      res.status(400).json({
+        errors: {
+          procedures: 'Una de las prestaciones elegidas no está activa',
+        },
+      })
+      return
+  }
+}
+
+// GET /api/treatment-plans?patientId=1 returns only the ones of that patient.
+treatmentPlansRouter.get('/', async (req, res) => {
+  const { patientId } = req.query
+  if (patientId === undefined) {
+    res.json(await listTreatmentPlans())
+    return
+  }
+
+  const id = typeof patientId === 'string' ? parseId(patientId) : null
+  if (id === null) {
+    res.status(400).json({ errors: { patientId: 'Elegí un paciente' } })
+    return
+  }
+  res.json(await listTreatmentPlans(id))
+})
+
+treatmentPlansRouter.get('/:id', async (req, res) => {
+  const id = parseId(req.params.id)
+  const treatmentPlan = id === null ? null : await findTreatmentPlan(id)
+  if (!treatmentPlan) {
+    res.status(404).json(NOT_FOUND)
+    return
+  }
+  res.json(treatmentPlan)
+})
+
+treatmentPlansRouter.post('/', async (req, res) => {
+  const { data, errors } = parseBody(draftTreatmentPlanSchema, req.body)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+
+  const result = await createTreatmentPlan(data)
+  if (!result.ok) {
+    sendFailure(res, result.reason)
+    return
+  }
+  res.status(201).json(result.treatmentPlan)
+})
+
+treatmentPlansRouter.put('/:id/status', async (req, res) => {
+  const id = parseId(req.params.id)
+  if (id === null) {
+    res.status(404).json(NOT_FOUND)
+    return
+  }
+
+  const { data, errors } = parseBody(treatmentPlanAnswerSchema, req.body)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+
+  const result = await answerTreatmentPlan(id, data.status)
+  if (!result.ok) {
+    sendFailure(res, result.reason)
+    return
+  }
+  res.json(result.treatmentPlan)
+})

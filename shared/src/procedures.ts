@@ -35,3 +35,29 @@ export const draftProcedureSchema = procedureSchema.omit({ id: true })
 
 export type Procedure = z.infer<typeof procedureSchema>
 export type DraftProcedure = z.infer<typeof draftProcedureSchema>
+
+export const MAX_PROCEDURE_QUANTITY = 10
+const INVALID_QUANTITY = `La cantidad tiene que ser entre 1 y ${MAX_PROCEDURE_QUANTITY}`
+
+// The procedures of an appointment or of a treatment plan, as they are chosen.
+export const procedureQuantitiesSchema = z
+  .array(
+    z.object({
+      procedureId: z.int('Elegí la prestación').positive('Elegí la prestación'),
+      quantity: z
+        .int(INVALID_QUANTITY)
+        .min(1, INVALID_QUANTITY)
+        .max(MAX_PROCEDURE_QUANTITY, INVALID_QUANTITY),
+    }),
+    'Indicá las prestaciones',
+  )
+  .refine(
+    (items) =>
+      new Set(items.map(({ procedureId }) => procedureId)).size ===
+      items.length,
+    'Hay una prestación repetida. Cambiá su cantidad',
+  )
+
+export type ProcedureQuantity = z.infer<
+  typeof procedureQuantitiesSchema
+>[number]

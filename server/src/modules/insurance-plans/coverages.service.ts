@@ -1,4 +1,8 @@
-import type { Coverage, DraftCoverages } from '@dental-clinic/shared'
+import type {
+  Coverage,
+  DraftCoverages,
+  PatientCoverages,
+} from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import { findPlan } from './insurance-plans.service'
 
@@ -51,4 +55,31 @@ export const saveCoverages = async (
     data: { coverages: { deleteMany: {}, create: coverages } },
   })
   return { ok: true, coverages: await readCoverages(planId) }
+}
+
+// What applies to a patient today. The coverages of an insurer without an
+// agreement are kept, but its patients pay in full. Returns null when the
+// patient does not exist.
+export const findPatientCoverages = async (
+  patientId: number,
+): Promise<PatientCoverages | null> => {
+  const patient = await prisma.patient.findUnique({
+    where: { id: patientId },
+    select: {
+      insurancePlan: {
+        select: {
+          id: true,
+          code: true,
+          insurer: { select: { name: true, hasAgreement: true } },
+        },
+      },
+    },
+  })
+  if (!patient) return null
+
+  const { insurancePlan: plan } = patient
+  return {
+    insurancePlan: plan && { code: plan.code, insurer: plan.insurer },
+    coverages: plan?.insurer.hasAgreement ? await readCoverages(plan.id) : [],
+  }
 }

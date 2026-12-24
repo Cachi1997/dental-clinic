@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express'
 import { draftPatientSchema } from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
+import { findPatientCoverages } from '../insurance-plans/coverages.service'
 import {
   createPatient,
   findPatient,
@@ -91,4 +92,14 @@ patientsRouter.put('/:id', async (req, res) => {
     return
   }
   res.json(result.patient)
+})
+
+patientsRouter.get('/:id/coverages', async (req, res) => {
+  const id = parseId(req.params.id)
+  const coverages = id === null ? null : await findPatientCoverages(id)
+  if (!coverages) {
+    res.status(404).json(NOT_FOUND)
+    return
+  }
+  res.json(coverages)
 })
