@@ -48,8 +48,19 @@ const put = (id: number, overrides: object = {}) =>
     .put(`${URL}/${id}`)
     .send({ ...draft, ...overrides })
 
-const makeDefault = (id: number | string) =>
-  request(app).put(`${URL}/${id}/default`)
+const setDefault = (id: number | string, isDefault: unknown) =>
+  request(app).put(`${URL}/${id}/default`).send({ isDefault })
+const makeDefault = (id: number | string) => setDefault(id, true)
+
+const createPractitioner = (documentNumber = '20111222') =>
+  prisma.practitioner.create({
+    data: {
+      firstName: 'Laura',
+      lastName: 'Galiano',
+      documentType: 'DNI',
+      documentNumber,
+    },
+  })
 
 const createProfile = async (overrides: object = {}) =>
   asProfile((await post(overrides)).body)
@@ -204,6 +215,7 @@ describe('PUT /api/opening-profiles/:id', () => {
     expect(response.status).toBe(200)
     expect(asProfile(response.body)).toEqual({
       id,
+      practitionerId: null,
       name: 'VERANO',
       isDefault: false,
       ...summer,
@@ -289,6 +301,24 @@ describe('PUT /api/opening-profiles/:id/default', () => {
     expect(await defaults()).toEqual([usual])
   })
 
+  it('cannot leave the clinic without a default', async () => {
+    const usual = await createDefault()
+
+    const response = await setDefault(usual.id, false)
+
+    expect(response.status).toBe(409)
+    expect(asMessage(response.body)).toBe(
+      'El consultorio siempre necesita un perfil por defecto',
+    )
+    expect(await defaults()).toEqual([usual])
+  })
+
+  it('requires isDefault', async () => {
+    const { id } = await createDefault()
+
+    expect((await setDefault(id, undefined)).status).toBe(400)
+  })
+
   it('leaves one default after two changes at the same time', async () => {
     await createDefault()
     const one = await createProfile({ name: 'Uno' })
@@ -305,6 +335,95 @@ describe('PUT /api/opening-profiles/:id/default', () => {
 
   it.each(['999', 'abc'])('returns 404 when the id is "%s"', async (id) => {
     expect((await makeDefault(id)).status).toBe(404)
+  })
+})
+
+describe('profiles of a practitioner', () => {
+  it('uses the first one right away, and only the first', async () => {
+    const usual = await createDefault()
+    const { id: practitionerId } = await createPractitioner()
+
+    const first = await createProfile({ practitionerId, name: 'Propio' })
+    const second = await createProfile({ practitionerId, name: 'Otro' })
+
+    expect(first).toMatchObject({ practitionerId, isDefault: true })
+    expect(second).toMatchObject({ practitionerId, isDefault: false })
+    expect(await list()).toContainEqual(usual)
+  })
+
+  it('does not make the first one the default when it has dates', async () => {
+    const { id: practitionerId } = await createPractitioner()
+
+    const profile = await createProfile({ practitionerId, ...summer })
+
+    expect(profile.isDefault).toBe(false)
+  })
+
+  it('can repeat the name and the dates of other owners', async () => {
+    const one = await createPractitioner('20111222')
+    const other = await createPractitioner('20111333')
+    const post201 = async (practitionerId: number | null) =>
+      expect((await post({ practitionerId, ...summer })).status).toBe(201)
+
+    await post201(null)
+    await post201(one.id)
+    await post201(other.id)
+  })
+
+  it('cannot repeat its own name or dates', async () => {
+    const { id: practitionerId } = await createPractitioner()
+    await createProfile({ practitionerId, ...summer })
+
+    const sameName = await post({ practitionerId, name: 'VERANO' })
+    const sameDates = await post({ practitionerId, name: 'Otro', ...summer })
+
+    expect(asErrors(sameName.body)).toHaveProperty('name')
+    expect(asErrors(sameDates.body)).toHaveProperty('startsOn')
+  })
+
+  it('changes its default without changing the one of the clinic', async () => {
+    const usual = await createDefault()
+    const { id: practitionerId } = await createPractitioner()
+    const first = await createProfile({ practitionerId, name: 'Uno' })
+    const second = await createProfile({ practitionerId, name: 'Dos' })
+
+    await makeDefault(second.id)
+
+    expect(await list()).toEqual(
+      expect.arrayContaining([
+        usual,
+        { ...first, isDefault: false },
+        { ...second, isDefault: true },
+      ]),
+    )
+  })
+
+  it('can stop having a default', async () => {
+    const { id: practitionerId } = await createPractitioner()
+    const profile = await createProfile({ practitionerId })
+
+    const response = await setDefault(profile.id, false)
+
+    expect(response.status).toBe(200)
+    expect(await list()).toEqual([{ ...profile, isDefault: false }])
+  })
+
+  it('does not change its owner in an update', async () => {
+    const { id: practitionerId } = await createPractitioner()
+    const { id } = await createProfile({ practitionerId })
+
+    const response = await put(id, { practitionerId: null })
+
+    expect(asProfile(response.body).practitionerId).toBe(practitionerId)
+  })
+
+  it('rejects a practitioner that does not exist', async () => {
+    const response = await post({ practitionerId: 999 })
+
+    expect(response.status).toBe(400)
+    expect(asErrors(response.body)).toEqual({
+      practitionerId: 'El profesional elegido no existe',
+    })
   })
 })
 

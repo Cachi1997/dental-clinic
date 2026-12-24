@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { APPOINTMENT_STEP_MINUTES } from './appointments'
-import { dateSchema, idSchema, optionalDate, requiredText } from './common'
+import {
+  dateSchema,
+  idSchema,
+  optionalDate,
+  optionalId,
+  requiredText,
+} from './common'
 import { toMinutes } from './minutes'
 
 // ISO 8601: Monday is 1 and Sunday is 7.
@@ -27,8 +33,12 @@ export const openingDaySchema = z.object({
 // A week of opening hours with a name, such as "Verano". The default one is
 // used every week, except from startsOn to endsOn of another profile. One that
 // has no dates and is not the default is only stored.
+//
+// The profiles without a practitioner are the ones of the clinic. A practitioner
+// can have others, with their own default and dates.
 export const openingProfileSchema = z.object({
   id: idSchema,
+  practitionerId: idSchema.nullable(),
   name: z.string(),
   isDefault: z.boolean(),
   startsOn: dateSchema.nullable(),
@@ -107,14 +117,33 @@ export const draftOpeningProfileSchema = z
     },
   )
 
-// The profile of a 'YYYY-MM-DD' day.
-export const openingProfileOn = (profiles: OpeningProfile[], date: string) =>
-  profiles.find(
-    ({ startsOn, endsOn }) =>
-      startsOn && endsOn && startsOn <= date && date <= endsOn,
-  ) ?? profiles.find(({ isDefault }) => isDefault)
+// A profile stays with its owner, so the owner is only given when creating it.
+export const newOpeningProfileSchema = draftOpeningProfileSchema.safeExtend({
+  practitionerId: optionalId,
+})
+
+export const defaultOpeningProfileSchema = z.object({
+  isDefault: z.boolean('Indicá si es el perfil por defecto'),
+})
+
+// The profile that the clinic, or a practitioner, uses on a 'YYYY-MM-DD' day.
+// A practitioner can have none: then the hours are the ones of the clinic.
+export const openingProfileOn = (
+  profiles: OpeningProfile[],
+  date: string,
+  practitionerId: number | null = null,
+) => {
+  const own = profiles.filter((item) => item.practitionerId === practitionerId)
+  return (
+    own.find(
+      ({ startsOn, endsOn }) =>
+        startsOn && endsOn && startsOn <= date && date <= endsOn,
+    ) ?? own.find(({ isDefault }) => isDefault)
+  )
+}
 
 export type OpeningRange = z.infer<typeof openingRangeSchema>
 export type OpeningDay = z.infer<typeof openingDaySchema>
 export type OpeningProfile = z.infer<typeof openingProfileSchema>
 export type DraftOpeningProfile = z.infer<typeof draftOpeningProfileSchema>
+export type NewOpeningProfile = z.infer<typeof newOpeningProfileSchema>

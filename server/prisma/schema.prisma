@@ -92,7 +92,8 @@ model Practitioner {
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  appointments Appointment[]
+  appointments    Appointment[]
+  openingProfiles OpeningProfile[]
 
   @@unique([documentType, documentNumber])
   @@map("practitioners")
@@ -135,19 +136,21 @@ model Appointment {
 }
 
 // A week of opening hours with a name. The default one is used every week,
-// except on the dates of another profile. The migration adds that there is only
-// one default, that it has no dates, and that the dates of two profiles cannot
-// overlap.
+// except on the dates of another profile. Without a practitioner it belongs to
+// the clinic. The migration adds that each owner has a single default without
+// dates, and that the names and the dates of an owner are not repeated.
 model OpeningProfile {
-  id        Int       @id @default(autoincrement())
-  name      String    @unique
-  isDefault Boolean   @default(false) @map("is_default")
-  startsOn  DateTime? @map("starts_on") @db.Date
-  endsOn    DateTime? @map("ends_on") @db.Date
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  id             Int       @id @default(autoincrement())
+  practitionerId Int?      @map("practitioner_id")
+  name           String
+  isDefault      Boolean   @default(false) @map("is_default")
+  startsOn       DateTime? @map("starts_on") @db.Date
+  endsOn         DateTime? @map("ends_on") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  ranges OpeningRange[]
+  practitioner Practitioner?  @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  ranges       OpeningRange[]
 
   @@map("opening_profiles")
 }

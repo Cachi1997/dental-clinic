@@ -21,14 +21,12 @@ export const mergeRanges = (ranges: MinuteRange[]): MinuteRange[] =>
       return [...merged.slice(0, -1), joined]
     }, [])
 
-// When the clinic opens on a 'YYYY-MM-DD' day. Empty when it does not.
-export const openRangesOn = (
-  profiles: OpeningProfile[],
+const rangesOn = (
+  profile: OpeningProfile | undefined,
   date: string,
 ): MinuteRange[] => {
   // getUTCDay counts from Sunday, which is 0. Here Sunday is 7.
   const weekday = new Date(date).getUTCDay() || 7
-  const profile = openingProfileOn(profiles, date)
   const day = profile?.days.find((item) => item.weekday === weekday)
   return mergeRanges(
     (day?.ranges ?? []).map(({ start, end }) => ({
@@ -36,6 +34,21 @@ export const openRangesOn = (
       end: toMinutes(end),
     })),
   )
+}
+
+// When the clinic opens on a 'YYYY-MM-DD' day. Empty when it does not.
+export const openRangesOn = (profiles: OpeningProfile[], date: string) =>
+  rangesOn(openingProfileOn(profiles, date), date)
+
+// When a practitioner works on that day, or null without hours of their own:
+// then they work when the clinic opens.
+export const practitionerRangesOn = (
+  profiles: OpeningProfile[],
+  date: string,
+  practitionerId: number,
+) => {
+  const profile = openingProfileOn(profiles, date, practitionerId)
+  return profile ? rangesOn(profile, date) : null
 }
 
 export const isOpenDuring = (open: MinuteRange[], range: MinuteRange) =>

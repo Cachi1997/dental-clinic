@@ -24,8 +24,7 @@ import { SelectField, TextField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
 import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
-import { isOpenDuring, openRangesOn } from '../opening-profiles/open-ranges'
-import { formatRanges } from '../opening-profiles/opening-profiles.format'
+import { closedNotices } from '../opening-profiles/closed-notices'
 import { formatDuration } from './appointments.format'
 import { PatientPicker } from './PatientPicker'
 
@@ -171,7 +170,11 @@ export function AppointmentForm({
           ))}
         </SelectField>
       </div>
-      <ClosedNotice control={control} openingProfiles={openingProfiles} />
+      <ClosedNotice
+        control={control}
+        openingProfiles={openingProfiles}
+        practitioners={practitioners}
+      />
       <FormActions
         error={errors.root?.message}
         isSubmitting={isSubmitting}
@@ -188,33 +191,39 @@ export function AppointmentForm({
 type ClosedNoticeProps = {
   control: Control<FormValues, unknown, DraftAppointment>
   openingProfiles: OpeningProfile[]
+  practitioners: Practitioner[]
 }
 
-// Only a warning: an emergency can be booked when the clinic is closed.
-function ClosedNotice({ control, openingProfiles }: ClosedNoticeProps) {
-  const [date, time, duration] = useWatch({
+// Only a warning: an emergency can be booked outside the opening hours.
+function ClosedNotice({
+  control,
+  openingProfiles,
+  practitioners,
+}: ClosedNoticeProps) {
+  const [date, time, duration, id] = useWatch({
     control,
-    name: ['date', 'time', 'duration'],
+    name: ['date', 'time', 'duration', 'practitionerId'],
   })
 
-  const getNotice = () => {
-    if (!dateSchema.safeParse(date).success || !time) return null
-    const open = openRangesOn(openingProfiles, date)
+  const getNotices = () => {
+    if (!dateSchema.safeParse(date).success || !time) return []
     const start = toMinutes(time)
-    if (isOpenDuring(open, { start, end: start + duration })) return null
-    return open.length === 0
-      ? 'El consultorio no abre ese día.'
-      : `El turno queda fuera del horario de atención: ese día es ${formatRanges(open)}.`
+    return closedNotices(openingProfiles, {
+      date,
+      range: { start, end: start + duration },
+      practitioner: practitioners.find((item) => item.id === id),
+    })
   }
-  const notice = getNotice()
+  const notices = getNotices()
 
   // The element is always there, so screen readers announce the text when it
   // appears.
   return (
     <div role="status">
-      {notice && (
+      {notices.length > 0 && (
         <p className="rounded-md bg-warning-soft px-4 py-3 text-warning">
-          {notice} Podés guardarlo igual.
+          El turno queda fuera de horario. {notices.join(' ')} Podés guardarlo
+          igual.
         </p>
       )}
     </div>

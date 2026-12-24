@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   openingProfileSchema,
   type DraftOpeningProfile,
+  type NewOpeningProfile,
 } from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
@@ -17,22 +18,29 @@ const useInvalidateProfiles = () => {
   return () => queryClient.invalidateQueries({ queryKey })
 }
 
-// Without an id it creates the profile; with one it updates it.
-export const useSaveOpeningProfile = (id?: number) =>
+export const useCreateOpeningProfile = () =>
   useMutation({
-    mutationFn: (draft: DraftOpeningProfile) =>
-      id === undefined
-        ? request(URL, openingProfileSchema, { method: 'POST', body: draft })
-        : request(`${URL}/${id}`, openingProfileSchema, {
-            method: 'PUT',
-            body: draft,
-          }),
+    mutationFn: (draft: NewOpeningProfile) =>
+      request(URL, openingProfileSchema, { method: 'POST', body: draft }),
     onSuccess: useInvalidateProfiles(),
   })
 
-export const useMakeDefaultProfile = () =>
+export const useUpdateOpeningProfile = (id: number) =>
   useMutation({
-    mutationFn: (id: number) =>
-      request(`${URL}/${id}/default`, openingProfileSchema, { method: 'PUT' }),
+    mutationFn: (draft: DraftOpeningProfile) =>
+      request(`${URL}/${id}`, openingProfileSchema, {
+        method: 'PUT',
+        body: draft,
+      }),
+    onSuccess: useInvalidateProfiles(),
+  })
+
+export const useSetDefaultProfile = () =>
+  useMutation({
+    mutationFn: ({ id, isDefault }: { id: number; isDefault: boolean }) =>
+      request(`${URL}/${id}/default`, openingProfileSchema, {
+        method: 'PUT',
+        body: { isDefault },
+      }),
     onSuccess: useInvalidateProfiles(),
   })

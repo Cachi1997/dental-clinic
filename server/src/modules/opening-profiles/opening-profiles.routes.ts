@@ -1,10 +1,14 @@
 import { Router, type Response } from 'express'
-import { draftOpeningProfileSchema } from '@dental-clinic/shared'
+import {
+  defaultOpeningProfileSchema,
+  draftOpeningProfileSchema,
+  newOpeningProfileSchema,
+} from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
 import {
   createOpeningProfile,
   listOpeningProfiles,
-  makeDefaultOpeningProfile,
+  setDefaultOpeningProfile,
   updateOpeningProfile,
   type OpeningProfileFailure,
 } from './opening-profiles.service'
@@ -18,6 +22,11 @@ const sendFailure = (res: Response, reason: OpeningProfileFailure) => {
     case 'not_found':
       res.status(404).json(NOT_FOUND)
       return
+    case 'practitioner_not_found':
+      res.status(400).json({
+        errors: { practitionerId: 'El profesional elegido no existe' },
+      })
+      return
     // These two say which field is wrong, because both can happen in the form.
     case 'name_taken':
       res
@@ -29,6 +38,11 @@ const sendFailure = (res: Response, reason: OpeningProfileFailure) => {
         errors: {
           startsOn: 'Esas fechas se superponen con las de otro perfil',
         },
+      })
+      return
+    case 'clinic_without_default':
+      res.status(409).json({
+        message: 'El consultorio siempre necesita un perfil por defecto',
       })
       return
     case 'default_with_dates':
@@ -44,7 +58,7 @@ openingProfilesRouter.get('/', async (_req, res) => {
 })
 
 openingProfilesRouter.post('/', async (req, res) => {
-  const { data, errors } = parseBody(draftOpeningProfileSchema, req.body)
+  const { data, errors } = parseBody(newOpeningProfileSchema, req.body)
   if (!data) {
     res.status(400).json({ errors })
     return
@@ -86,7 +100,13 @@ openingProfilesRouter.put('/:id/default', async (req, res) => {
     return
   }
 
-  const result = await makeDefaultOpeningProfile(id)
+  const { data, errors } = parseBody(defaultOpeningProfileSchema, req.body)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+
+  const result = await setDefaultOpeningProfile(id, data.isDefault)
   if (!result.ok) {
     sendFailure(res, result.reason)
     return

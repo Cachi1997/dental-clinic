@@ -3,17 +3,20 @@ import {
   toMinutes,
   weekdays,
   type DraftOpeningProfile,
+  type NewOpeningProfile,
   type OpeningProfile,
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
-import {
-  isExclusionViolation,
-  isUniqueViolation,
-} from '../../lib/prisma-errors'
+import { isExclusionViolation } from '../../lib/prisma-errors'
 
 export type OpeningProfileFailure =
-  'not_found' | 'name_taken' | 'dates_taken' | 'default_with_dates'
+  | 'not_found'
+  | 'practitioner_not_found'
+  | 'name_taken'
+  | 'dates_taken'
+  | 'default_with_dates'
+  | 'clinic_without_default'
 
 export type SaveOpeningProfileResult =
   | { ok: true; profile: OpeningProfile }
@@ -35,6 +38,7 @@ const fromDate = (value: Date | null) =>
 
 const toProfile = (row: ProfileRow): OpeningProfile => ({
   id: row.id,
+  practitionerId: row.practitionerId,
   name: row.name,
   isDefault: row.isDefault,
   startsOn: fromDate(row.startsOn),
@@ -65,26 +69,16 @@ const toRanges = ({ days }: DraftOpeningProfile) =>
     })),
   )
 
-// The unique index only rejects exact duplicates, so "Verano" and "verano" are
-// compared here without case. The profile being updated is left out.
-const isNameTaken = async (name: string, exceptId?: number) => {
-  const match = await prisma.openingProfile.findFirst({
-    where: {
-      name: { equals: name, mode: 'insensitive' },
-      ...(exceptId !== undefined && { id: { not: exceptId } }),
-    },
-    select: { id: true },
-  })
-  return match !== null
-}
-
 const save = async (
   write: () => Promise<ProfileRow>,
 ): Promise<SaveOpeningProfileResult> => {
   try {
     return { ok: true, profile: toProfile(await write()) }
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, reason: 'name_taken' }
+    // The constraint compares the names without case.
+    if (isExclusionViolation(error, 'opening_profiles_name_excl')) {
+      return { ok: false, reason: 'name_taken' }
+    }
     if (isExclusionViolation(error, 'opening_profiles_dates_overlap_excl')) {
       return { ok: false, reason: 'dates_taken' }
     }
@@ -101,13 +95,31 @@ export const listOpeningProfiles = async (): Promise<OpeningProfile[]> => {
 }
 
 export const createOpeningProfile = async (
-  draft: DraftOpeningProfile,
+  draft: NewOpeningProfile,
 ): Promise<SaveOpeningProfileResult> => {
-  if (await isNameTaken(draft.name)) return { ok: false, reason: 'name_taken' }
+  const { practitionerId } = draft
+  let isDefault = false
+
+  if (practitionerId !== null) {
+    const practitioner = await prisma.practitioner.findUnique({
+      where: { id: practitionerId },
+      select: { _count: { select: { openingProfiles: true } } },
+    })
+    if (!practitioner) return { ok: false, reason: 'practitioner_not_found' }
+    // The first hours of a practitioner are used right away. Otherwise they
+    // would be stored, and the practitioner would stay with the ones of the
+    // clinic.
+    isDefault = practitioner._count.openingProfiles === 0 && !draft.startsOn
+  }
 
   return save(() =>
     prisma.openingProfile.create({
-      data: { ...toData(draft), ranges: { create: toRanges(draft) } },
+      data: {
+        ...toData(draft),
+        practitionerId,
+        isDefault,
+        ranges: { create: toRanges(draft) },
+      },
       include: withRanges,
     }),
   )
@@ -124,9 +136,6 @@ export const updateOpeningProfile = async (
   if (!current) return { ok: false, reason: 'not_found' }
   if (current.isDefault && draft.startsOn) {
     return { ok: false, reason: 'default_with_dates' }
-  }
-  if (await isNameTaken(draft.name, id)) {
-    return { ok: false, reason: 'name_taken' }
   }
 
   return save(async () => {
@@ -147,15 +156,22 @@ export const updateOpeningProfile = async (
   })
 }
 
-export const makeDefaultOpeningProfile = async (
+// A practitioner can stop having a default, and goes back to the hours of the
+// clinic. The clinic always needs one.
+export const setDefaultOpeningProfile = async (
   id: number,
+  isDefault: boolean,
 ): Promise<SaveOpeningProfileResult> => {
   const current = await prisma.openingProfile.findUnique({
     where: { id },
-    select: { startsOn: true },
+    select: { startsOn: true, isDefault: true, practitionerId: true },
   })
   if (!current) return { ok: false, reason: 'not_found' }
-  if (current.startsOn) return { ok: false, reason: 'default_with_dates' }
+  const { startsOn, practitionerId } = current
+  if (isDefault && startsOn) return { ok: false, reason: 'default_with_dates' }
+  if (!isDefault && current.isDefault && practitionerId === null) {
+    return { ok: false, reason: 'clinic_without_default' }
+  }
 
   return save(async () => {
     const [, , row] = await prisma.$transaction([
@@ -163,12 +179,13 @@ export const makeDefaultOpeningProfile = async (
       // second one would not see the default that the first one just set.
       prisma.$executeRaw`LOCK TABLE opening_profiles IN SHARE ROW EXCLUSIVE MODE`,
       prisma.openingProfile.updateMany({
-        where: { isDefault: true },
+        // When it stops being the default, no other profile changes.
+        where: { practitionerId, isDefault: true, ...(!isDefault && { id }) },
         data: { isDefault: false },
       }),
       prisma.openingProfile.update({
         where: { id },
-        data: { isDefault: true },
+        data: { isDefault },
         include: withRanges,
       }),
     ])

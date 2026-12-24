@@ -4,6 +4,7 @@ import { formatRanges, formatUse } from './opening-profiles.format'
 
 const profile: OpeningProfile = {
   id: 1,
+  practitionerId: null,
   name: 'Verano',
   isDefault: false,
   startsOn: null,

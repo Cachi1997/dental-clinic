@@ -2,40 +2,50 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { weekdays } from '@dental-clinic/shared'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
+import { usePractitioners } from '../practitioners/practitioners.queries'
 import {
+  useCreateOpeningProfile,
   useOpeningProfiles,
-  useSaveOpeningProfile,
 } from './opening-profiles.queries'
 import { OpeningProfileForm } from './OpeningProfileForm'
-
-const LIST = '/horarios'
+import { findOwner, OWNER_PARAM, ownerName, profilesUrl } from './profile-owner'
 
 const closedWeek = weekdays.map((weekday) => ({ weekday, ranges: [] }))
 
-// It starts with the hours of the profile in ?copiar=, or with the ones of the
-// default profile.
+// It starts with the hours of the profile in ?copiar=, or with the default ones
+// of its owner, or of the clinic.
 export function NewOpeningProfilePage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { data, error, isFetching, refetch } = useOpeningProfiles()
-  const { mutateAsync: createProfile } = useSaveOpeningProfile()
+  const profiles = useOpeningProfiles()
+  const practitioners = usePractitioners()
+  const { mutateAsync: createProfile } = useCreateOpeningProfile()
+  const owner = findOwner(practitioners.data ?? [], params.get(OWNER_PARAM))
+  const practitionerId = owner?.id ?? null
+  const list = profilesUrl(practitionerId)
+  const failed = [profiles, practitioners].find(({ error }) => error)
+
+  const findDefault = (ownerId: number | null) =>
+    profiles.data?.find(
+      (item) => item.isDefault && item.practitionerId === ownerId,
+    )
   const source =
-    data?.find(({ id }) => String(id) === params.get('copiar')) ??
-    data?.find(({ isDefault }) => isDefault)
+    profiles.data?.find(({ id }) => String(id) === params.get('copiar')) ??
+    findDefault(practitionerId) ??
+    findDefault(null)
 
   return (
     <>
       <PageHeader
         title="Nuevo perfil de horarios"
-        back={{ to: LIST, label: 'Horarios' }}
+        back={{ to: list, label: 'Horarios' }}
       />
-      {data ? (
+      {profiles.data && practitioners.data ? (
         <>
-          {source && (
-            <p className="mb-5 text-muted">
-              Empieza con los horarios de {source.name}.
-            </p>
-          )}
+          <p className="mb-5 text-muted">
+            Para: {ownerName(owner)}.
+            {source && ` Empieza con los horarios de "${source.name}".`}
+          </p>
           <OpeningProfileForm
             defaultValues={{
               name: '',
@@ -43,18 +53,18 @@ export function NewOpeningProfilePage() {
               endsOn: null,
               days: source?.days ?? closedWeek,
             }}
-            cancelTo={LIST}
+            cancelTo={list}
             onSave={async (draft) => {
-              await createProfile(draft)
-              await navigate(LIST, { replace: true })
+              await createProfile({ ...draft, practitionerId })
+              await navigate(list, { replace: true })
             }}
           />
         </>
-      ) : error ? (
+      ) : failed?.error ? (
         <QueryError
-          error={error}
-          isRetrying={isFetching}
-          onRetry={() => void refetch()}
+          error={failed.error}
+          isRetrying={failed.isFetching}
+          onRetry={() => void failed.refetch()}
         />
       ) : (
         <Loading>Cargando horarios…</Loading>

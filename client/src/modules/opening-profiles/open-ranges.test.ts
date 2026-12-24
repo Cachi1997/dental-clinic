@@ -5,6 +5,7 @@ import { isOpenDuring, mergeRanges, openRangesOn } from './open-ranges'
 // Tuesday has a break, and Sunday opens in two ranges without one.
 const usual: OpeningProfile = {
   id: 1,
+  practitionerId: null,
   name: 'Habitual',
   isDefault: true,
   startsOn: null,
@@ -29,6 +30,7 @@ const usual: OpeningProfile = {
 // The last week of the year is closed.
 const holidays: OpeningProfile = {
   id: 2,
+  practitionerId: null,
   name: 'Fiestas',
   isDefault: false,
   startsOn: '2026-12-28',
