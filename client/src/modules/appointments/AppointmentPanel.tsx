@@ -18,6 +18,7 @@ import {
   statusLabels,
 } from './appointments.format'
 import { useUpdateAppointmentStatus } from './appointments.queries'
+import { editAppointmentUrl } from './schedule-url'
 
 const actionLabels: Record<AppointmentStatus, string> = {
   SCHEDULED: 'Volver a programado',
@@ -31,6 +32,8 @@ type AppointmentPanelProps = {
   appointment: Appointment
   // That it is outside the opening hours, or in a blocked time.
   warnings: string[]
+  // The view to go back to after editing.
+  isWeek: boolean
   onClose: () => void
 }
 
@@ -38,6 +41,7 @@ type AppointmentPanelProps = {
 export function AppointmentPanel({
   appointment,
   warnings,
+  isWeek,
   onClose,
 }: AppointmentPanelProps) {
   const { id, patient, practitioner, chair, status } = appointment
@@ -124,7 +128,7 @@ export function AppointmentPanel({
 
         <div className="flex flex-wrap gap-3">
           {!isCancelled(appointment) && (
-            <Link to={`/agenda/${id}/editar`} className={primaryButton}>
+            <Link to={editAppointmentUrl(id, isWeek)} className={primaryButton}>
               Mover o editar
             </Link>
           )}

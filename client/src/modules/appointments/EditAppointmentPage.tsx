@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { clinicDate, clinicTime } from '@dental-clinic/shared'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
@@ -8,10 +8,11 @@ import { usePractitioners } from '../practitioners/practitioners.queries'
 import { getDuration } from './appointments.format'
 import { useAppointment, useUpdateAppointment } from './appointments.queries'
 import { AppointmentForm } from './AppointmentForm'
-import { scheduleUrl } from './schedule-url'
+import { isWeekView, scheduleUrl } from './schedule-url'
 
 export function EditAppointmentPage() {
   const id = Number(useParams().appointmentId)
+  const isWeek = isWeekView(useSearchParams()[0])
   const navigate = useNavigate()
   const appointment = useAppointment(id)
   const chairs = useChairs()
@@ -20,7 +21,9 @@ export function EditAppointmentPage() {
   const { mutateAsync: updateAppointment } = useUpdateAppointment(id)
 
   const { data } = appointment
-  const back = data ? scheduleUrl(clinicDate(data.startsAt), id) : '/agenda'
+  const back = data
+    ? scheduleUrl(clinicDate(data.startsAt), { isWeek, appointmentId: id })
+    : '/agenda'
   const failed = [appointment, chairs, practitioners, openingProfiles].find(
     ({ error }) => error,
   )
@@ -54,7 +57,9 @@ export function EditAppointmentPage() {
           cancelTo={back}
           onSave={async (draft) => {
             const { startsAt } = await updateAppointment(draft)
-            await navigate(scheduleUrl(clinicDate(startsAt)), { replace: true })
+            await navigate(scheduleUrl(clinicDate(startsAt), { isWeek }), {
+              replace: true,
+            })
           }}
         />
       ) : failed?.error ? (

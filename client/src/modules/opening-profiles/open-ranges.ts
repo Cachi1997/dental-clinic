@@ -1,6 +1,7 @@
 import {
   openingProfileOn,
   toMinutes,
+  weekdayOf,
   type OpeningProfile,
 } from '@dental-clinic/shared'
 
@@ -25,8 +26,7 @@ const rangesOn = (
   profile: OpeningProfile | undefined,
   date: string,
 ): MinuteRange[] => {
-  // getUTCDay counts from Sunday, which is 0. Here Sunday is 7.
-  const weekday = new Date(date).getUTCDay() || 7
+  const weekday = weekdayOf(date)
   const day = profile?.days.find((item) => item.weekday === weekday)
   return mergeRanges(
     (day?.ranges ?? []).map(({ start, end }) => ({

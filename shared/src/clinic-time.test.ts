@@ -7,6 +7,7 @@ import {
   dayEnd,
   dayStart,
   today,
+  weekOf,
 } from './clinic-time'
 
 describe('today', () => {
@@ -54,4 +55,21 @@ describe('dayStart and dayEnd', () => {
     )
     expect(dayEnd('2026-12-31').toISOString()).toBe('2027-01-01T03:00:00.000Z')
   })
+})
+
+describe('weekOf', () => {
+  it.each(['2026-12-28', '2026-12-31', '2027-01-03'])(
+    'goes from Monday to Sunday for %s',
+    (date) => {
+      expect(weekOf(date)).toEqual([
+        '2026-12-28',
+        '2026-12-29',
+        '2026-12-30',
+        '2026-12-31',
+        '2027-01-01',
+        '2027-01-02',
+        '2027-01-03',
+      ])
+    },
+  )
 })

@@ -54,6 +54,24 @@ const dayFormat = new Intl.DateTimeFormat('es-AR', {
 // midnight UTC, so it is also written in UTC.
 export const formatDay = (date: string) => dayFormat.format(new Date(date))
 
+const daysFormat = new Intl.DateTimeFormat('es-AR', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+})
+
+// '28 de diciembre de 2026 – 3 de enero de 2027'
+export const formatDays = (from: string, to: string) =>
+  daysFormat.formatRange(new Date(from), new Date(to))
+
+const weekdayFormat = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'short',
+  timeZone: 'UTC',
+})
+
+// '2026-12-22' as 'mar 22'.
+export const formatShortDay = (date: string) =>
+  `${weekdayFormat.format(new Date(date))} ${Number(date.slice(-2))}`
+
 // 45 as '45 minutos', 60 as '1 hora' and 75 as '1 h 15 min'.
 export const formatDuration = (minutes: number) => {
   const hours = Math.floor(minutes / 60)

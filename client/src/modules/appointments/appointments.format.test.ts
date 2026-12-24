@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest'
 import { clinicMoment } from '@dental-clinic/shared'
-import { formatDuration, nextStatuses } from './appointments.format'
+import {
+  formatDuration,
+  formatShortDay,
+  nextStatuses,
+} from './appointments.format'
 
 it.each([
   [15, '15 minutos'],
@@ -39,3 +43,7 @@ it.each([
     expect(nextStatuses({ status, startsAt }, '2026-12-22')).toEqual(next)
   },
 )
+
+it('formats a day for the header of a column', () => {
+  expect(formatShortDay('2027-01-02')).toBe('sáb 2')
+})

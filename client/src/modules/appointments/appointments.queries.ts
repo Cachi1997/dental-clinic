@@ -9,12 +9,13 @@ import { request } from '../../lib/api'
 
 const appointmentsSchema = appointmentSchema.array()
 
-export const useDayAppointments = (date: string) =>
+// The ones that start between two days, both included.
+export const useAppointments = (from: string, to: string) =>
   useQuery({
-    queryKey: ['appointments', { from: date, to: date }],
+    queryKey: ['appointments', { from, to }],
     queryFn: () =>
       request(
-        `/appointments?${new URLSearchParams({ from: date, to: date })}`,
+        `/appointments?${new URLSearchParams({ from, to })}`,
         appointmentsSchema,
       ),
   })

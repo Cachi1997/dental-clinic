@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatMinutes } from '@dental-clinic/shared'
 import {
+  DAY_STEP,
   freeSlots,
   gapsBetween,
   place,
@@ -78,21 +79,21 @@ describe('place', () => {
     const [gap] = gapsBetween(visible)
 
     expect(show(gap)).toBe('13:00-17:00')
-    expect(place(range('09:15', '09:45'), visible)).toEqual({
+    expect(place(range('09:15', '09:45'), visible, DAY_STEP)).toEqual({
       top: 30,
       height: 60,
     })
     // The morning takes 480 pixels, and the gap 32.
-    expect(place(gap, visible)).toEqual({ top: 480, height: 32 })
-    expect(place(range('17:00', '17:15'), visible)).toEqual({
+    expect(place(gap, visible, DAY_STEP)).toEqual({ top: 480, height: 32 })
+    expect(place(range('17:00', '17:15'), visible, DAY_STEP)).toEqual({
       top: 512,
       height: 30,
     })
-    expect(totalHeight(visible)).toBe(992)
+    expect(totalHeight(visible, DAY_STEP)).toBe(992)
   })
 
   it('has no height without visible parts', () => {
-    expect(totalHeight([])).toBe(0)
+    expect(totalHeight([], DAY_STEP)).toBe(0)
   })
 })
 

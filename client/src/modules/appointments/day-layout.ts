@@ -12,8 +12,14 @@ import {
 
 type TimeRange = Pick<Appointment, 'startsAt' | 'endsAt'>
 
-// 15 minutes, the shortest appointment, fit one line of text.
-const PIXELS_PER_MINUTE = 2
+// The height in pixels of 15 minutes, the shortest appointment. One line of text
+// fits in it.
+export const DAY_STEP = 30
+export const WEEK_STEP = 20
+
+const toPixels = ({ start, end }: MinuteRange, step: number) =>
+  ((end - start) / APPOINTMENT_STEP_MINUTES) * step
+
 // The strip that takes the place of the hours when the clinic is closed.
 const GAP_HEIGHT = 32
 const MINUTES_IN_DAY = 24 * 60
@@ -49,14 +55,18 @@ export const gapsBetween = (visible: MinuteRange[]): MinuteRange[] =>
 
 // Where to draw a range that is inside one of the visible parts. Each part
 // goes below the previous one, with the strip of the gap in the middle.
-export const place = (range: MinuteRange, visible: MinuteRange[]) => {
+export const place = (
+  range: MinuteRange,
+  visible: MinuteRange[],
+  step: number,
+) => {
   const previous = visible.filter(({ end }) => end <= range.start)
   // The start of a gap is also the end of a part: the gap goes right below it.
   const current = visible.find(
     ({ start, end }) => start <= range.start && range.start < end,
   )
   const above = previous.reduce(
-    (total, { start, end }) => total + (end - start) * PIXELS_PER_MINUTE,
+    (total, part) => total + toPixels(part, step),
     0,
   )
   return current
@@ -64,16 +74,16 @@ export const place = (range: MinuteRange, visible: MinuteRange[]) => {
         top:
           above +
           previous.length * GAP_HEIGHT +
-          (range.start - current.start) * PIXELS_PER_MINUTE,
-        height: (range.end - range.start) * PIXELS_PER_MINUTE,
+          toPixels({ start: current.start, end: range.start }, step),
+        height: toPixels(range, step),
       }
     : { top: above + (previous.length - 1) * GAP_HEIGHT, height: GAP_HEIGHT }
 }
 
-export const totalHeight = (visible: MinuteRange[]) => {
+export const totalHeight = (visible: MinuteRange[], step: number) => {
   const last = visible.at(-1)
   if (!last) return 0
-  const { top, height } = place(last, visible)
+  const { top, height } = place(last, visible, step)
   return top + height
 }
 

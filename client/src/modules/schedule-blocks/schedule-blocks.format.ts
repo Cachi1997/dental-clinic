@@ -49,6 +49,9 @@ export const describeBlock = (block: ScheduleBlock) =>
     .filter(Boolean)
     .join(' · ')
 
+export const touchesDay = ({ startsAt, endsAt }: TimeRange, date: string) =>
+  startsAt < dayEnd(date).toISOString() && endsAt > dayStart(date).toISOString()
+
 // The minutes of a 'YYYY-MM-DD' day that the block takes. The block has to touch
 // that day.
 export const blockedMinutes = (

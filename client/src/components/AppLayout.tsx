@@ -52,7 +52,7 @@ export function AppLayout() {
       </header>
 
       <main id="content" tabIndex={-1} className="min-w-0 outline-none">
-        <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">
+        <div className="mx-auto max-w-5xl has-data-wide:max-w-none px-4 py-6 md:px-8 md:py-10">
           <Outlet />
         </div>
       </main>

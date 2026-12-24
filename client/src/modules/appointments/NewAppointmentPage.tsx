@@ -7,7 +7,7 @@ import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries
 import { usePractitioners } from '../practitioners/practitioners.queries'
 import { useCreateAppointment } from './appointments.queries'
 import { AppointmentForm } from './AppointmentForm'
-import { DAY_PARAM, scheduleUrl } from './schedule-url'
+import { DAY_PARAM, isWeekView, scheduleUrl } from './schedule-url'
 
 const DEFAULT_DURATION = 30
 
@@ -21,11 +21,12 @@ export function NewAppointmentPage() {
   const openingProfiles = useOpeningProfiles()
   const { mutateAsync: createAppointment } = useCreateAppointment()
   const date = dateSchema.safeParse(params.get(DAY_PARAM)).data ?? today()
+  const isWeek = isWeekView(params)
 
   const header = (
     <PageHeader
       title="Dar turno"
-      back={{ to: scheduleUrl(date), label: 'Agenda' }}
+      back={{ to: scheduleUrl(date, { isWeek }), label: 'Agenda' }}
     />
   )
 
@@ -82,10 +83,12 @@ export function NewAppointmentPage() {
             time: params.get('hora') ?? '',
             duration: DEFAULT_DURATION,
           }}
-          cancelTo={scheduleUrl(date)}
+          cancelTo={scheduleUrl(date, { isWeek })}
           onSave={async (draft) => {
             const { startsAt } = await createAppointment(draft)
-            await navigate(scheduleUrl(clinicDate(startsAt)), { replace: true })
+            await navigate(scheduleUrl(clinicDate(startsAt), { isWeek }), {
+              replace: true,
+            })
           }}
         />
       )}

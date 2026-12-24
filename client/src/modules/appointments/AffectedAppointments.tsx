@@ -48,7 +48,7 @@ export function AffectedAppointments({
               return (
                 <li key={id} className="px-4 py-3">
                   <Link
-                    to={scheduleUrl(date, id)}
+                    to={scheduleUrl(date, { appointmentId: id })}
                     className="inline-block font-medium text-brand underline first-letter:uppercase"
                   >
                     {formatDay(date)}, {formatTimeRange(appointment)}

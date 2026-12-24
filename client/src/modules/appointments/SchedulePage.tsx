@@ -5,6 +5,7 @@ import {
   isBlockedBy,
   openingProfileOn,
   today,
+  weekOf,
 } from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
@@ -12,45 +13,63 @@ import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
 import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
 import { outsideHoursReasons } from '../opening-profiles/outside-hours'
-import { describeBlock } from '../schedule-blocks/schedule-blocks.format'
-import { useDayBlocks } from '../schedule-blocks/schedule-blocks.queries'
-import { formatDay } from './appointments.format'
-import { useDayAppointments } from './appointments.queries'
+import {
+  describeBlock,
+  formatOwner,
+  formatWhen,
+} from '../schedule-blocks/schedule-blocks.format'
+import { useScheduleBlocks } from '../schedule-blocks/schedule-blocks.queries'
+import { formatDay, formatDays } from './appointments.format'
+import { useAppointments } from './appointments.queries'
 import { AppointmentPanel } from './AppointmentPanel'
 import { DaySchedule } from './DaySchedule'
-import { APPOINTMENT_PARAM, DAY_PARAM, scheduleUrl } from './schedule-url'
+import {
+  APPOINTMENT_PARAM,
+  DAY_PARAM,
+  isWeekView,
+  newAppointmentUrl,
+  scheduleParams,
+  scheduleUrl,
+} from './schedule-url'
+import { WeekSchedule } from './WeekSchedule'
 
 // Without a day in the URL, or with one that is not a date, it shows today.
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
   const date = dateSchema.safeParse(params.get(DAY_PARAM)).data ?? today()
+  const isWeek = isWeekView(params)
+  const week = weekOf(date)
+  const step = isWeek ? 7 : 1
 
   return (
     <>
       <PageHeader
         title="Agenda"
         actions={
-          <Link to={`nuevo?${DAY_PARAM}=${date}`} className={primaryButton}>
+          <Link to={newAppointmentUrl(date, isWeek)} className={primaryButton}>
             Dar turno
           </Link>
         }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <nav aria-label="Día" className="flex gap-2">
+        <nav aria-label={isWeek ? 'Semana' : 'Día'} className="flex gap-2">
           <Link
-            to={scheduleUrl(addDays(date, -1))}
-            aria-label="Día anterior"
+            to={scheduleUrl(addDays(date, -step), { isWeek })}
+            aria-label={isWeek ? 'Semana anterior' : 'Día anterior'}
             className={secondaryButton}
           >
             ←
           </Link>
-          <Link to="/agenda" className={secondaryButton}>
+          <Link
+            to={scheduleUrl(today(), { isWeek })}
+            className={secondaryButton}
+          >
             Hoy
           </Link>
           <Link
-            to={scheduleUrl(addDays(date, 1))}
-            aria-label="Día siguiente"
+            to={scheduleUrl(addDays(date, step), { isWeek })}
+            aria-label={isWeek ? 'Semana siguiente' : 'Día siguiente'}
             className={secondaryButton}
           >
             →
@@ -62,39 +81,77 @@ export function SchedulePage() {
           value={date}
           onChange={(event) => {
             const { value } = event.target
-            if (value) setParams({ [DAY_PARAM]: value }, { replace: true })
+            if (value) {
+              setParams(scheduleParams(value, { isWeek }), { replace: true })
+            }
           }}
           className="rounded-md border border-muted bg-surface px-3 py-2"
         />
         <p role="status" className="font-medium first-letter:uppercase">
-          {formatDay(date)}
+          {isWeek ? formatDays(week[0], week[6]) : formatDay(date)}
         </p>
+        <nav
+          aria-label="Vista"
+          className="ml-auto flex rounded-md border border-line bg-surface p-1"
+        >
+          {[false, true].map((week) => (
+            <Link
+              key={String(week)}
+              to={scheduleUrl(date, { isWeek: week })}
+              aria-current={week === isWeek ? 'page' : undefined}
+              className="rounded-sm px-3 py-1 text-muted hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:font-medium aria-[current=page]:text-brand-dark"
+            >
+              {week ? 'Semana' : 'Día'}
+            </Link>
+          ))}
+        </nav>
       </div>
 
-      <Day
+      <Schedule
         date={date}
+        dates={isWeek ? week : [date]}
+        isWeek={isWeek}
         selectedId={params.get(APPOINTMENT_PARAM)}
-        onClose={() => setParams({ [DAY_PARAM]: date }, { replace: true })}
+        onClose={() =>
+          setParams(scheduleParams(date, { isWeek }), { replace: true })
+        }
       />
     </>
   )
 }
 
-type DayProps = {
+type ScheduleProps = {
+  // The chosen day.
   date: string
+  // One day, or the seven of a week.
+  dates: string[]
+  isWeek: boolean
   // The appointment to show in the panel.
   selectedId: string | null
   onClose: () => void
 }
 
-function Day({ date, selectedId, onClose }: DayProps) {
+function Schedule({ date, dates, isWeek, selectedId, onClose }: ScheduleProps) {
+  const [from] = dates
+  const to = dates[dates.length - 1]
   const chairs = useChairs()
   const openingProfiles = useOpeningProfiles()
-  const appointments = useDayAppointments(date)
-  const blocks = useDayBlocks(date)
+  const appointments = useAppointments(from, to)
+  const blocks = useScheduleBlocks(from, to)
 
   if (chairs.data && openingProfiles.data && appointments.data && blocks.data) {
-    const profile = openingProfileOn(openingProfiles.data, date)
+    const profiles = dates.map((date) =>
+      openingProfileOn(openingProfiles.data, date),
+    )
+    const special = new Set(
+      profiles.flatMap((item) => (item && !item.isDefault ? item.name : [])),
+    )
+    const shown = {
+      openingProfiles: openingProfiles.data,
+      chairs: chairs.data,
+      appointments: appointments.data,
+      blocks: blocks.data,
+    }
     const selected = appointments.data.find(
       ({ id }) => String(id) === selectedId,
     )
@@ -103,8 +160,10 @@ function Day({ date, selectedId, onClose }: DayProps) {
       : []
     return chairs.data.length > 0 ? (
       <>
-        {profile && !profile.isDefault && (
-          <p className="mb-3 text-sm text-muted">Horario: {profile.name}</p>
+        {special.size > 0 && (
+          <p className="mb-3 text-sm text-muted">
+            Horario: {[...special].join(', ')}
+          </p>
         )}
         {blocks.data.length > 0 && (
           <section
@@ -112,24 +171,26 @@ function Day({ date, selectedId, onClose }: DayProps) {
             className="mb-4 rounded-md border border-line bg-surface px-4 py-3"
           >
             <h2 id="blocks-title" className="font-medium">
-              Bloqueos de este día
+              Bloqueos de {isWeek ? 'esta semana' : 'este día'}
             </h2>
             <ul>
               {blocks.data.map((block) => (
                 <li key={block.id} className="wrap-anywhere">
-                  {describeBlock(block)}
+                  {isWeek
+                    ? [formatWhen(block), formatOwner(block), block.reason]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : describeBlock(block)}
                 </li>
               ))}
             </ul>
           </section>
         )}
-        <DaySchedule
-          date={date}
-          openingProfiles={openingProfiles.data}
-          chairs={chairs.data}
-          appointments={appointments.data}
-          blocks={blocks.data}
-        />
+        {isWeek ? (
+          <WeekSchedule date={date} dates={dates} {...shown} />
+        ) : (
+          <DaySchedule date={date} {...shown} />
+        )}
         {selected && (
           <AppointmentPanel
             key={selected.id}
@@ -142,6 +203,7 @@ function Day({ date, selectedId, onClose }: DayProps) {
                 ? [`Fuera de horario. ${reasons.join(' ')}`]
                 : []),
             ]}
+            isWeek={isWeek}
             onClose={onClose}
           />
         )}

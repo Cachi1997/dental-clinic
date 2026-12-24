@@ -4,6 +4,7 @@ import {
   blockedMinutes,
   describeBlock,
   formatWhen,
+  touchesDay,
 } from './schedule-blocks.format'
 
 const range = (from: [string, string], to: [string, string]) => ({
@@ -35,6 +36,18 @@ describe('describeBlock', () => {
     expect(
       describeBlock({ id: 1, ...oneDay, practitioner: null, reason: null }),
     ).toBe('Todo el consultorio · todo el día')
+  })
+})
+
+describe('touchesDay', () => {
+  it.each([
+    ['2027-01-03', false],
+    ['2027-01-04', true],
+    ['2027-01-18', true],
+    // It ends at the midnight when this day starts.
+    ['2027-01-19', false],
+  ])('checks %s', (date, expected) => {
+    expect(touchesDay(twoWeeks, date)).toBe(expected)
   })
 })
 

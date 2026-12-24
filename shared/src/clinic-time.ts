@@ -27,6 +27,16 @@ export const clinicTime = (moment: string) =>
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * DAY_IN_MS).toISOString().slice(0, 10)
 
+// ISO 8601: Monday is 1 and Sunday is 7. getUTCDay counts from Sunday, which
+// is 0.
+export const weekdayOf = (date: string) => new Date(date).getUTCDay() || 7
+
+// The seven days of the week of a 'YYYY-MM-DD' day, from Monday.
+export const weekOf = (date: string) => {
+  const monday = addDays(date, 1 - weekdayOf(date))
+  return Array.from({ length: 7 }, (_, index) => addDays(monday, index))
+}
+
 // The moments when a 'YYYY-MM-DD' day starts and ends at the clinic. The end is
 // the start of the next day.
 export const dayStart = (date: string) => clinicMoment(date, '00:00')

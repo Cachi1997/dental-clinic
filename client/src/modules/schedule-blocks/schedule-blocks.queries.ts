@@ -11,14 +11,12 @@ const URL = '/schedule-blocks'
 const queryKey = ['schedule-blocks']
 const blocksSchema = scheduleBlockSchema.array()
 
-export const useDayBlocks = (date: string) =>
+// The ones that take some time between two days, both included.
+export const useScheduleBlocks = (from: string, to: string) =>
   useQuery({
-    queryKey: [...queryKey, { from: date, to: date }],
+    queryKey: [...queryKey, { from, to }],
     queryFn: () =>
-      request(
-        `${URL}?${new URLSearchParams({ from: date, to: date })}`,
-        blocksSchema,
-      ),
+      request(`${URL}?${new URLSearchParams({ from, to })}`, blocksSchema),
   })
 
 // The ones that have not finished before today.
