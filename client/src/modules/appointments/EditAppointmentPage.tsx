@@ -5,6 +5,7 @@ import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
 import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
 import { usePractitioners } from '../practitioners/practitioners.queries'
+import { useProcedures } from '../procedures/procedures.queries'
 import { getDuration } from './appointments.format'
 import { useAppointment, useUpdateAppointment } from './appointments.queries'
 import { AppointmentForm } from './AppointmentForm'
@@ -17,6 +18,7 @@ export function EditAppointmentPage() {
   const appointment = useAppointment(id)
   const chairs = useChairs()
   const practitioners = usePractitioners()
+  const procedures = useProcedures()
   const openingProfiles = useOpeningProfiles()
   const { mutateAsync: updateAppointment } = useUpdateAppointment(id)
 
@@ -24,9 +26,13 @@ export function EditAppointmentPage() {
   const back = data
     ? scheduleUrl(clinicDate(data.startsAt), { isWeek, appointmentId: id })
     : '/agenda'
-  const failed = [appointment, chairs, practitioners, openingProfiles].find(
-    ({ error }) => error,
-  )
+  const failed = [
+    appointment,
+    chairs,
+    practitioners,
+    procedures,
+    openingProfiles,
+  ].find(({ error }) => error)
 
   return (
     <>
@@ -37,19 +43,30 @@ export function EditAppointmentPage() {
       appointment.isFetchedAfterMount &&
       chairs.data &&
       practitioners.data &&
+      procedures.data &&
       openingProfiles.data ? (
         <AppointmentForm
-          // The appointment keeps its practitioner after they are deactivated.
+          // The appointment keeps its practitioner and its procedures after they
+          // are deactivated.
           practitioners={practitioners.data.filter(
             (item) => item.isActive || item.id === data.practitioner.id,
           )}
           chairs={chairs.data}
+          procedures={procedures.data.filter(
+            (item) =>
+              item.isActive ||
+              data.procedures.some(({ procedure }) => procedure.id === item.id),
+          )}
           openingProfiles={openingProfiles.data}
           patient={data.patient}
           defaultValues={{
             patientId: data.patient.id,
             practitionerId: data.practitioner.id,
             chairId: data.chair.id,
+            procedures: data.procedures.map(({ procedure, quantity }) => ({
+              procedureId: procedure.id,
+              quantity,
+            })),
             date: clinicDate(data.startsAt),
             time: clinicTime(data.startsAt),
             duration: getDuration(data),

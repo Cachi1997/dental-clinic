@@ -5,6 +5,7 @@ import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
 import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
 import { usePractitioners } from '../practitioners/practitioners.queries'
+import { useProcedures } from '../procedures/procedures.queries'
 import { useCreateAppointment } from './appointments.queries'
 import { AppointmentForm } from './AppointmentForm'
 import { DAY_PARAM, isWeekView, scheduleUrl } from './schedule-url'
@@ -18,6 +19,7 @@ export function NewAppointmentPage() {
   const navigate = useNavigate()
   const chairs = useChairs()
   const practitioners = usePractitioners()
+  const procedures = useProcedures()
   const openingProfiles = useOpeningProfiles()
   const { mutateAsync: createAppointment } = useCreateAppointment()
   const date = dateSchema.safeParse(params.get(DAY_PARAM)).data ?? today()
@@ -32,8 +34,13 @@ export function NewAppointmentPage() {
 
   // The form starts when the options are there, so the selects can show the
   // values they begin with.
-  if (!chairs.data || !practitioners.data || !openingProfiles.data) {
-    const failed = [chairs, practitioners, openingProfiles].find(
+  if (
+    !chairs.data ||
+    !practitioners.data ||
+    !procedures.data ||
+    !openingProfiles.data
+  ) {
+    const failed = [chairs, practitioners, procedures, openingProfiles].find(
       ({ error }) => error,
     )
     return (
@@ -76,9 +83,11 @@ export function NewAppointmentPage() {
         <AppointmentForm
           practitioners={active}
           chairs={chairs.data}
+          procedures={procedures.data.filter(({ isActive }) => isActive)}
           openingProfiles={openingProfiles.data}
           defaultValues={{
             chairId: chair?.id,
+            procedures: [],
             date,
             time: params.get('hora') ?? '',
             duration: DEFAULT_DURATION,

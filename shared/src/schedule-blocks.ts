@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { APPOINTMENT_STEP_MINUTES, type Appointment } from './appointments'
+import type { Appointment } from './appointments'
+import { APPOINTMENT_STEP_MINUTES } from './minutes'
 import { clinicDate, clinicTime } from './clinic-time'
 import { idSchema, momentSchema, optionalId, optionalText } from './common'
 import { practitionerSchema } from './practitioners'

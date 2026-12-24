@@ -65,6 +65,18 @@ const sendFailure = (res: Response, reason: AppointmentFailure) => {
         .status(400)
         .json({ errors: { chairId: 'El sillón elegido no existe' } })
       return
+    case 'procedure_not_found':
+      res.status(400).json({
+        errors: { procedures: 'Una de las prestaciones elegidas no existe' },
+      })
+      return
+    case 'procedure_inactive':
+      res.status(400).json({
+        errors: {
+          procedures: 'Una de las prestaciones elegidas no está activa',
+        },
+      })
+      return
   }
 }
 

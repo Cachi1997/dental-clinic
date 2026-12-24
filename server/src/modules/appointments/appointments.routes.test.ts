@@ -64,12 +64,12 @@ const draft = {
 const post = (overrides: Record<string, unknown> = {}) =>
   request(app)
     .post(URL)
-    .send({ ...draft, ...overrides })
+    .send({ ...draft, procedures: [], ...overrides })
 
 const put = (id: number, overrides: Record<string, unknown> = {}) =>
   request(app)
     .put(`${URL}/${id}`)
-    .send({ ...draft, ...overrides })
+    .send({ ...draft, procedures: [], ...overrides })
 
 const putStatus = (id: number, status: string) =>
   request(app).put(`${URL}/${id}/status`).send({ status })
@@ -186,6 +186,7 @@ describe('POST /api/appointments', () => {
       },
       practitioner: { id: 1, firstName: 'Gabriel', lastName: 'Suárez' },
       chair: { id: 1, number: 1 },
+      procedures: [],
     })
   })
 
@@ -205,6 +206,7 @@ describe('POST /api/appointments', () => {
       chairId: 'Elegí un sillón',
       startsAt: 'Indicá cuándo empieza el turno',
       endsAt: 'Indicá cuándo termina el turno',
+      procedures: 'Indicá las prestaciones',
     })
   })
 
@@ -511,5 +513,111 @@ describe('blocked times', () => {
     expect((await putStatus(id, 'SCHEDULED')).status).toBe(409)
     // The reason of the cancellation can still be corrected.
     expect((await putStatus(id, 'CANCELLED_BY_OFFICE')).status).toBe(200)
+  })
+})
+
+describe('procedures of an appointment', () => {
+  const createProcedure = (name: string, isActive = true) =>
+    prisma.procedure.create({
+      data: { name, price: 25000, durationMinutes: 30, isActive },
+    })
+
+  // Their ids are 1 and 2.
+  beforeEach(async () => {
+    await createProcedure('Obturación')
+    await createProcedure('Consulta')
+  })
+
+  const both = [
+    { procedureId: 1, quantity: 2 },
+    { procedureId: 2, quantity: 1 },
+  ]
+
+  it('are saved with their quantity and returned by name', async () => {
+    const created = await createAppointment({ procedures: both })
+
+    expect(created.procedures).toEqual([
+      { procedure: { id: 2, name: 'Consulta' }, quantity: 1 },
+      { procedure: { id: 1, name: 'Obturación' }, quantity: 2 },
+    ])
+  })
+
+  it('do not decide how long the appointment takes', async () => {
+    const created = await createAppointment({ procedures: both })
+
+    expect(created.endsAt).toBe('2027-03-10T13:30:00.000Z')
+  })
+
+  it('are replaced when the appointment is edited', async () => {
+    const { id } = await createAppointment({ procedures: both })
+
+    const response = await put(id, {
+      procedures: [{ procedureId: 1, quantity: 3 }],
+    })
+
+    expect(asAppointment(response.body).procedures).toEqual([
+      { procedure: { id: 1, name: 'Obturación' }, quantity: 3 },
+    ])
+  })
+
+  it('stay the same when the new time is taken', async () => {
+    await createAppointment()
+    const created = await createAppointment({
+      startsAt: at('12:00'),
+      endsAt: at('12:30'),
+      procedures: both,
+    })
+
+    const response = await put(created.id, { procedures: [] })
+    const stored = await request(app).get(`${URL}/${created.id}`)
+
+    expect(response.status).toBe(409)
+    expect(asAppointment(stored.body)).toEqual(created)
+  })
+
+  it('have to exist', async () => {
+    const response = await post({
+      procedures: [...both, { procedureId: 99, quantity: 1 }],
+    })
+
+    expect(response.status).toBe(400)
+    expect(asErrors(response.body)).toEqual({
+      procedures: 'Una de las prestaciones elegidas no existe',
+    })
+  })
+
+  it('have to be active, unless the appointment already has them', async () => {
+    const withBoth = await createAppointment({ procedures: both })
+    const without = await createAppointment({
+      startsAt: at('12:00'),
+      endsAt: at('12:30'),
+    })
+    await prisma.procedure.update({
+      where: { id: 1 },
+      data: { isActive: false },
+    })
+
+    const kept = await put(withBoth.id, { procedures: both })
+    const added = await put(without.id, {
+      startsAt: at('12:00'),
+      endsAt: at('12:30'),
+      procedures: both,
+    })
+
+    expect(kept.status).toBe(200)
+    expect(added.status).toBe(400)
+    expect(asErrors(added.body)).toEqual({
+      procedures: 'Una de las prestaciones elegidas no está activa',
+    })
+  })
+
+  it('have a positive quantity in the database', async () => {
+    const { id } = await createAppointment()
+
+    await expect(
+      prisma.appointmentProcedure.create({
+        data: { appointmentId: id, procedureId: 1, quantity: 0 },
+      }),
+    ).rejects.toThrow('appointment_procedures_quantity_check')
   })
 })

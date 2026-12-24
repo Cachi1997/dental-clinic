@@ -44,7 +44,7 @@ export function AppointmentPanel({
   isWeek,
   onClose,
 }: AppointmentPanelProps) {
-  const { id, patient, practitioner, chair, status } = appointment
+  const { id, patient, practitioner, chair, procedures, status } = appointment
   const dialogRef = useRef<HTMLDialogElement>(null)
   const statusRef = useRef<HTMLElement>(null)
   const {
@@ -105,6 +105,18 @@ export function AppointmentPanel({
             {practitioner.lastName}, {practitioner.firstName}
           </Detail>
           <Detail label="Sillón">{chair.number}</Detail>
+          {procedures.length > 0 && (
+            <Detail label="Prestaciones">
+              <ul className="wrap-anywhere">
+                {procedures.map(({ procedure, quantity }) => (
+                  <li key={procedure.id}>
+                    {procedure.name}
+                    {quantity > 1 && ` × ${quantity}`}
+                  </li>
+                ))}
+              </ul>
+            </Detail>
+          )}
           <Detail label="Teléfono">
             <a href={`tel:${patient.phone}`} className="text-brand underline">
               {formatPhone(patient.phone)}

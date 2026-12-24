@@ -45,6 +45,7 @@ const appointment = (
   },
   practitioner: { id: practitionerId, firstName: 'Laura', lastName: 'Galiano' },
   chair: { id: 1, number: 1 },
+  procedures: [],
 })
 
 const profiles = [profile(null, '20:00'), profile(GALIANO, '13:00')]

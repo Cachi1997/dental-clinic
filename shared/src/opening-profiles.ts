@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { APPOINTMENT_STEP_MINUTES } from './appointments'
 import {
   dateSchema,
   idSchema,
@@ -7,7 +6,7 @@ import {
   optionalId,
   requiredText,
 } from './common'
-import { toMinutes } from './minutes'
+import { APPOINTMENT_STEP_MINUTES, toMinutes } from './minutes'
 
 // ISO 8601: Monday is 1 and Sunday is 7.
 export const weekdays = [1, 2, 3, 4, 5, 6, 7] as const

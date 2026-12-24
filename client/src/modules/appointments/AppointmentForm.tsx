@@ -19,6 +19,7 @@ import {
   type DraftAppointment,
   type OpeningProfile,
   type Practitioner,
+  type Procedure,
 } from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
 import { SelectField, TextField } from '../../components/fields'
@@ -28,8 +29,11 @@ import { showApiError } from '../../lib/form-errors'
 import { closedNotices } from '../opening-profiles/closed-notices'
 import { durationsWith, formatDuration } from './appointments.format'
 import { PatientPicker } from './PatientPicker'
+import { ProcedureRows } from './ProcedureRows'
+import { sumDurations } from './procedure-durations'
 
-const { patientId, practitionerId, chairId } = draftAppointmentSchema.shape
+const { patientId, practitionerId, chairId, procedures } =
+  draftAppointmentSchema.shape
 
 // The form asks for a day, a time and a duration, as the reception thinks of an
 // appointment. The API receives when it starts and when it ends.
@@ -38,6 +42,7 @@ const formSchema = z
     patientId,
     practitionerId,
     chairId,
+    procedures,
     date: z.iso.date('Elegí la fecha'),
     time: z.iso
       .time({ precision: -1, error: 'Indicá la hora' })
@@ -47,25 +52,26 @@ const formSchema = z
       ),
     duration: z.int('Elegí la duración').positive('Elegí la duración'),
   })
-  .transform(({ date, time, duration, ...ids }): DraftAppointment => {
+  .transform(({ date, time, duration, ...rest }): DraftAppointment => {
     const startsAt = clinicMoment(date, time)
     const endsAt = new Date(startsAt.getTime() + duration * 60_000)
     return {
-      ...ids,
+      ...rest,
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
     }
   })
 
-type FormValues = z.input<typeof formSchema>
+export type AppointmentFormValues = z.input<typeof formSchema>
 
 type AppointmentFormProps = {
   practitioners: Practitioner[]
   chairs: Chair[]
+  procedures: Procedure[]
   openingProfiles: OpeningProfile[]
   // The current patient, when the appointment already exists.
   patient?: Appointment['patient']
-  defaultValues: DefaultValues<FormValues>
+  defaultValues: DefaultValues<AppointmentFormValues>
   onSave: (draft: DraftAppointment) => Promise<void>
   cancelTo: string
 }
@@ -73,6 +79,7 @@ type AppointmentFormProps = {
 export function AppointmentForm({
   practitioners,
   chairs,
+  procedures,
   openingProfiles,
   patient,
   defaultValues,
@@ -84,14 +91,33 @@ export function AppointmentForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
-  } = useForm<FormValues, unknown, DraftAppointment>({
+    getValues,
+    setFocus,
+    setValue,
+    formState: { errors, dirtyFields, isSubmitting },
+  } = useForm<AppointmentFormValues, unknown, DraftAppointment>({
     resolver: zodResolver(formSchema),
     defaultValues,
   })
   const {
     field: { ref: patientRef, onChange: onPatientChange },
   } = useController({ control, name: 'patientId' })
+  // React has to control this one: it can be set to a duration whose option
+  // was not there before.
+  const { field: durationField } = useController({ control, name: 'duration' })
+  const items = useWatch({ control, name: 'procedures' })
+  const suggested = sumDurations(items, procedures)
+
+  // The duration follows the procedures until somebody chooses another one. An
+  // appointment that already had a duration without procedures also keeps it.
+  const isFollowing =
+    suggested > 0
+      ? durationField.value === suggested
+      : !patient && !dirtyFields.duration
+  const followProcedures = (next: DraftAppointment['procedures']) => {
+    const total = sumDurations(next, procedures)
+    if (isFollowing && total > 0) setValue('duration', total)
+  }
 
   const onSubmit = handleSubmit(async (draft) => {
     try {
@@ -142,6 +168,15 @@ export function AppointmentForm({
           ))}
         </SelectField>
       </div>
+      <ProcedureRows
+        procedures={procedures}
+        items={items}
+        control={control}
+        register={register}
+        getValues={getValues}
+        errors={errors.procedures}
+        onItemsChange={followProcedures}
+      />
       <div className="grid items-start gap-5 sm:grid-cols-3">
         <TextField
           label="Fecha"
@@ -160,15 +195,41 @@ export function AppointmentForm({
           label="Duración"
           required
           error={errors.duration?.message}
-          {...register('duration', { valueAsNumber: true })}
+          hint={
+            suggested > 0 && suggested === durationField.value
+              ? 'Lo que suman las prestaciones'
+              : undefined
+          }
+          {...durationField}
+          onChange={({ target }) =>
+            durationField.onChange(Number(target.value))
+          }
         >
-          {durationsWith(defaultValues.duration).map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {formatDuration(minutes)}
-            </option>
-          ))}
+          {durationsWith(defaultValues.duration, durationField.value).map(
+            (minutes) => (
+              <option key={minutes} value={minutes}>
+                {formatDuration(minutes)}
+              </option>
+            ),
+          )}
         </SelectField>
       </div>
+      {suggested > 0 && suggested !== durationField.value && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p>Las prestaciones suman {formatDuration(suggested)}.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setValue('duration', suggested)
+              // This button disappears, so the focus needs another place.
+              setFocus('duration')
+            }}
+            className={secondaryButton}
+          >
+            Usar esa duración
+          </button>
+        </div>
+      )}
       <ClosedNotice
         control={control}
         openingProfiles={openingProfiles}
@@ -188,7 +249,7 @@ export function AppointmentForm({
 }
 
 type ClosedNoticeProps = {
-  control: Control<FormValues, unknown, DraftAppointment>
+  control: Control<AppointmentFormValues, unknown, DraftAppointment>
   openingProfiles: OpeningProfile[]
   practitioners: Practitioner[]
 }

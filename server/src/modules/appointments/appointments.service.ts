@@ -20,6 +20,8 @@ type ReferenceProblem =
   | 'practitioner_not_found'
   | 'practitioner_inactive'
   | 'chair_not_found'
+  | 'procedure_not_found'
+  | 'procedure_inactive'
 
 export type AppointmentFailure =
   'not_found' | Overlap | Blocked | ReferenceProblem
@@ -34,6 +36,10 @@ const withDetails = {
   },
   practitioner: { select: { id: true, firstName: true, lastName: true } },
   chair: { select: { id: true, number: true } },
+  procedures: {
+    select: { quantity: true, procedure: { select: { id: true, name: true } } },
+    orderBy: { procedure: { name: 'asc' } },
+  },
 } satisfies Prisma.AppointmentInclude
 
 const isCancelled = (status: AppointmentStatus) =>
@@ -51,15 +57,17 @@ const toAppointment = (row: AppointmentRow): Appointment => ({
   patient: row.patient,
   practitioner: row.practitioner,
   chair: row.chair,
+  procedures: row.procedures,
 })
 
-// An appointment can only be given to an active practitioner. One that already
-// has a practitioner keeps it even after the practitioner is deactivated.
+// An appointment can only be given to an active practitioner, for active
+// procedures. One that already has them keeps them after they are deactivated.
 const checkReferences = async (
   draft: DraftAppointment,
-  currentPractitionerId?: number,
+  current?: { practitionerId: number; procedures: { procedureId: number }[] },
 ): Promise<ReferenceProblem | null> => {
-  const [patient, practitioner, chair] = await Promise.all([
+  const procedureIds = draft.procedures.map(({ procedureId }) => procedureId)
+  const [patient, practitioner, chair, procedures] = await Promise.all([
     prisma.patient.findUnique({
       where: { id: draft.patientId },
       select: { id: true },
@@ -72,14 +80,24 @@ const checkReferences = async (
       where: { id: draft.chairId },
       select: { id: true },
     }),
+    prisma.procedure.findMany({
+      where: { id: { in: procedureIds } },
+      select: { id: true, isActive: true },
+    }),
   ])
 
   if (!patient) return 'patient_not_found'
   if (!practitioner) return 'practitioner_not_found'
-  if (!practitioner.isActive && practitioner.id !== currentPractitionerId) {
+  if (!practitioner.isActive && practitioner.id !== current?.practitionerId) {
     return 'practitioner_inactive'
   }
   if (!chair) return 'chair_not_found'
+  if (procedures.length < procedureIds.length) return 'procedure_not_found'
+
+  const kept = current?.procedures.map(({ procedureId }) => procedureId) ?? []
+  if (procedures.some(({ id, isActive }) => !isActive && !kept.includes(id))) {
+    return 'procedure_inactive'
+  }
   return null
 }
 
@@ -137,11 +155,15 @@ export const findAppointment = async (
 export const createAppointment = async (
   draft: DraftAppointment,
 ): Promise<SaveAppointmentResult> => {
+  const { procedures, ...data } = draft
   const problem = (await checkReferences(draft)) ?? (await checkBlocks(draft))
   if (problem) return { ok: false, reason: problem }
 
   return save(() =>
-    prisma.appointment.create({ data: draft, include: withDetails }),
+    prisma.appointment.create({
+      data: { ...data, procedures: { create: procedures } },
+      include: withDetails,
+    }),
   )
 }
 
@@ -151,7 +173,12 @@ export const updateAppointment = async (
 ): Promise<SaveAppointmentResult> => {
   const current = await prisma.appointment.findUnique({
     where: { id },
-    select: { practitionerId: true, startsAt: true, endsAt: true },
+    select: {
+      practitionerId: true,
+      startsAt: true,
+      endsAt: true,
+      procedures: { select: { procedureId: true } },
+    },
   })
   if (!current) return { ok: false, reason: 'not_found' }
 
@@ -163,14 +190,17 @@ export const updateAppointment = async (
     draft.endsAt !== current.endsAt.toISOString()
 
   const problem =
-    (await checkReferences(draft, current.practitionerId)) ??
+    (await checkReferences(draft, current)) ??
     (moves ? await checkBlocks(draft) : null)
   if (problem) return { ok: false, reason: problem }
 
+  // Prisma does it all in one transaction: if the new time is taken, the
+  // appointment also keeps its procedures.
+  const { procedures, ...data } = draft
   return save(() =>
     prisma.appointment.update({
       where: { id },
-      data: draft,
+      data: { ...data, procedures: { deleteMany: {}, create: procedures } },
       include: withDetails,
     }),
   )

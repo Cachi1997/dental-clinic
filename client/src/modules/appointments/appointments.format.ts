@@ -88,6 +88,11 @@ const durations = Array.from(
   (_, index) => (index + 1) * APPOINTMENT_STEP_MINUTES,
 )
 
-// The options of a duration, with the current one even if it is longer.
-export const durationsWith = (current?: number) =>
-  current && !durations.includes(current) ? [...durations, current] : durations
+// The options of a duration, with the ones in use even if they are longer.
+export const durationsWith = (...inUse: (number | undefined)[]) =>
+  [
+    ...new Set([
+      ...durations,
+      ...inUse.filter((minutes) => minutes !== undefined),
+    ]),
+  ].sort((a, b) => a - b)

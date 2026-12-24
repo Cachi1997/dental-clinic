@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { APPOINTMENT_STEP_MINUTES } from './appointments'
 import { idSchema, optionalText, requiredText } from './common'
+import { APPOINTMENT_STEP_MINUTES } from './minutes'
 
 const INVALID_PRICE = 'Ingresá un precio válido, por ejemplo 25.000'
 const INVALID_DURATION = 'Elegí la duración'
