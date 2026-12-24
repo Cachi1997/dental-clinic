@@ -30,6 +30,13 @@ describe('showApiError', () => {
     ])
   })
 
+  it('shows a 409 as a general error without a unique field', () => {
+    const setError = vi.fn()
+    showApiError<{ name: string }>(new ApiError(409, 'Ya cambió'), setError)
+
+    expect(setError.mock.calls).toEqual([['root', { message: 'Ya cambió' }]])
+  })
+
   it('does not hide an error in the code', () => {
     expect(() => show(new TypeError('bug'))).toThrow('bug')
   })

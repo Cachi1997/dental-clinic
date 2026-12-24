@@ -1,11 +1,16 @@
 import { useRef, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import type { TreatmentPlan, TreatmentPlanAnswer } from '@dental-clinic/shared'
+import {
+  planBalance,
+  type TreatmentPlan,
+  type TreatmentPlanAnswer,
+} from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { Letterhead } from '../../components/Letterhead'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
+import { PaymentsSection } from '../payments/PaymentsSection'
 import { PlanItemsTable } from './PlanItemsTable'
 import { statusLabels, toPlanLine } from './treatment-plans.format'
 import {
@@ -99,6 +104,7 @@ function Details({ plan }: { plan: TreatmentPlan }) {
           agregó. No cambian aunque cambie el catálogo.
         </p>
       </div>
+      <PaymentsSection plan={plan} />
       {plan.status !== 'COMPLETED' && (
         <Answer
           plan={plan}
@@ -133,6 +139,14 @@ function Answer({
       {label}
     </button>
   )
+
+  if (planBalance(plan).paid > 0) {
+    return (
+      <p className="text-sm text-muted print:hidden">
+        Para volverlo a pendiente, primero hay que anular sus pagos.
+      </p>
+    )
+  }
 
   return (
     <div className="print:hidden">

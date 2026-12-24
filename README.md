@@ -15,7 +15,8 @@ clinical notes, treatment plans and payments.
 > courses block the schedule of the clinic or of a practitioner. Treatment plans
 > keep the prices and the insurance coverage of the day when they were made, can be
 > corrected while they are pending, and are printed with the letterhead of the
-> clinic (`client/src/lib/clinic.ts`).
+> clinic (`client/src/lib/clinic.ts`). The patient pays an approved plan in
+> parts, and the balance is always up to date.
 
 ## Tech stack
 

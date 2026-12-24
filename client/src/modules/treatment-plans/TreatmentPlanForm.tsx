@@ -78,7 +78,7 @@ export function TreatmentPlanForm({
     try {
       await onSave(draft)
     } catch (error) {
-      showApiError(error, setError, 'patientId')
+      showApiError(error, setError)
     }
   })
 

@@ -1,4 +1,5 @@
 import {
+  planBalance,
   reviseItems,
   today,
   type DraftTreatmentPlan,
@@ -15,6 +16,7 @@ export type TreatmentPlanFailure =
   | 'not_found'
   | 'already_answered'
   | 'not_pending'
+  | 'has_payments'
   | 'patient_not_found'
   | 'practitioner_not_found'
   | 'practitioner_inactive'
@@ -34,6 +36,7 @@ const withDetails = {
     orderBy: { id: 'asc' },
     include: { procedure: { select: { id: true, name: true } } },
   },
+  payments: { orderBy: [{ paidOn: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.TreatmentPlanInclude
 
 type TreatmentPlanRow = Prisma.TreatmentPlanGetPayload<{
@@ -60,6 +63,13 @@ const toTreatmentPlan = (row: TreatmentPlanRow): TreatmentPlan => ({
     coverageAmount: item.coverageAmount?.toNumber() ?? null,
     performedOn: toDay(item.performedOn),
   })),
+  payments: row.payments.map((payment) => ({
+    id: payment.id,
+    amount: payment.amount.toNumber(),
+    method: payment.method,
+    paidOn: payment.paidOn.toISOString().slice(0, 10),
+    voidedOn: toDay(payment.voidedOn),
+  })),
 })
 
 export const listTreatmentPlans = async (
@@ -75,13 +85,19 @@ export const listTreatmentPlans = async (
 
 export const findTreatmentPlan = async (
   id: number,
+  client: Prisma.TransactionClient = prisma,
 ): Promise<TreatmentPlan | null> => {
-  const row = await prisma.treatmentPlan.findUnique({
+  const row = await client.treatmentPlan.findUnique({
     where: { id },
     include: withDetails,
   })
   return row ? toTreatmentPlan(row) : null
 }
+
+// Makes everybody else who wants to change this plan wait until the transaction
+// ends. What is read after this is up to date.
+export const lockTreatmentPlan = (tx: Prisma.TransactionClient, id: number) =>
+  tx.$queryRaw`SELECT 1 FROM treatment_plans WHERE id = ${id} FOR UPDATE`
 
 // What is needed to make items: the current prices and coverages.
 const findSources = async (patientId: number, chosen: ProcedureQuantity[]) => {
@@ -182,20 +198,11 @@ export const reviseTreatmentPlan = async (
   if (!sources) return { ok: false, reason: 'patient_not_found' }
 
   return prisma.$transaction(async (tx) => {
-    // Changes nothing, but locks the row: an answer or another correction that
-    // arrives now waits until this one ends.
-    const { count } = await tx.treatmentPlan.updateMany({
-      where: { id, status: 'PENDING' },
-      data: { status: 'PENDING' },
-    })
-    if (count === 0) return { ok: false, reason: 'not_pending' }
+    await lockTreatmentPlan(tx, id)
+    const plan = await findTreatmentPlan(id, tx)
+    if (plan?.status !== 'PENDING') return { ok: false, reason: 'not_pending' }
 
-    const items = await tx.treatmentPlanItem.findMany({
-      where: { treatmentPlanId: id },
-      orderBy: { id: 'asc' },
-      select: { id: true, procedure: { select: { id: true } } },
-    })
-    const { removed, added } = reviseItems(items, chosen)
+    const { removed, added } = reviseItems(plan.items, chosen)
     const built = buildItems(added, sources)
     if (!built.ok) return built
 
@@ -216,31 +223,35 @@ export const reviseTreatmentPlan = async (
 
 // A pending plan is approved or rejected, and an answer can be undone. To
 // change from one answer to the other it goes back to pending first.
-export const answerTreatmentPlan = async (
+export const answerTreatmentPlan = (
   id: number,
   status: TreatmentPlanAnswer,
-): Promise<SaveTreatmentPlanResult> => {
-  const now = new Date(today())
-  // The current status is part of the condition, so of two answers that arrive
-  // at the same time only the first one is saved.
-  const { count } = await prisma.treatmentPlan.updateMany({
-    where: {
-      id,
-      status:
-        status === 'PENDING' ? { in: ['APPROVED', 'REJECTED'] } : 'PENDING',
-    },
-    data: {
-      status,
-      approvedOn: status === 'APPROVED' ? now : null,
-      rejectedOn: status === 'REJECTED' ? now : null,
-    },
-  })
+): Promise<SaveTreatmentPlanResult> =>
+  prisma.$transaction(async (tx) => {
+    await lockTreatmentPlan(tx, id)
+    const plan = await findTreatmentPlan(id, tx)
+    if (!plan) return { ok: false, reason: 'not_found' }
+    // Sending the same answer twice is not a problem.
+    if (plan.status === status) return { ok: true, treatmentPlan: plan }
 
-  const treatmentPlan = await findTreatmentPlan(id)
-  if (!treatmentPlan) return { ok: false, reason: 'not_found' }
-  // Sending the same answer twice is not a problem.
-  if (count === 0 && treatmentPlan.status !== status) {
-    return { ok: false, reason: 'already_answered' }
-  }
-  return { ok: true, treatmentPlan }
-}
+    const isAllowed =
+      status === 'PENDING'
+        ? plan.status !== 'COMPLETED'
+        : plan.status === 'PENDING'
+    if (!isAllowed) return { ok: false, reason: 'already_answered' }
+    // A pending plan can be corrected, and it could end up costing less than
+    // what was already paid.
+    if (planBalance(plan).paid > 0) return { ok: false, reason: 'has_payments' }
+
+    const now = new Date(today())
+    const row = await tx.treatmentPlan.update({
+      where: { id },
+      data: {
+        status,
+        approvedOn: status === 'APPROVED' ? now : null,
+        rejectedOn: status === 'REJECTED' ? now : null,
+      },
+      include: withDetails,
+    })
+    return { ok: true, treatmentPlan: toTreatmentPlan(row) }
+  })

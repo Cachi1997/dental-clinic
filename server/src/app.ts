@@ -7,6 +7,7 @@ import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
 import { openingProfilesRouter } from './modules/opening-profiles/opening-profiles.routes'
 import { patientsRouter } from './modules/patients/patients.routes'
+import { paymentsRouter } from './modules/payments/payments.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
 import { proceduresRouter } from './modules/procedures/procedures.routes'
 import { scheduleBlocksRouter } from './modules/schedule-blocks/schedule-blocks.routes'
@@ -27,6 +28,7 @@ app.use('/api/opening-profiles', openingProfilesRouter)
 app.use('/api/procedures', proceduresRouter)
 app.use('/api/schedule-blocks', scheduleBlocksRouter)
 app.use('/api/treatment-plans', treatmentPlansRouter)
+app.use('/api/treatment-plans/:treatmentPlanId/payments', paymentsRouter)
 
 app.get('/api/health', async (_req, res) => {
   try {

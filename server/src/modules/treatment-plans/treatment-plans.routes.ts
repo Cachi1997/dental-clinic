@@ -33,6 +33,11 @@ const sendFailure = (res: Response, reason: TreatmentPlanFailure) => {
         message: 'Solo se puede corregir un presupuesto pendiente',
       })
       return
+    case 'has_payments':
+      res.status(409).json({
+        message: 'El presupuesto tiene pagos. Anulalos antes de cambiarlo',
+      })
+      return
     case 'patient_not_found':
       res
         .status(400)

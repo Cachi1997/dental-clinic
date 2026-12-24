@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest'
 import {
   draftTreatmentPlanSchema,
+  planBalance,
   planTotals,
   reviseItems,
+  totalDebt,
+  type TreatmentPlan,
 } from './treatment-plans'
 
 const item = (
@@ -62,4 +65,45 @@ it('separates what stays, what goes and what is new', () => {
       { procedureId: 3, quantity: 1 },
     ],
   })
+})
+
+const plan = (
+  status: TreatmentPlan['status'],
+  amounts: number[],
+  voided: number[] = [],
+): Pick<TreatmentPlan, 'status' | 'items' | 'payments'> => ({
+  status,
+  items: [
+    {
+      id: 1,
+      procedure: { id: 1, name: 'Obturación' },
+      performedOn: null,
+      ...item(48000.3, null, 8000),
+    },
+  ],
+  payments: [...amounts, ...voided].map((amount, index) => ({
+    id: index + 1,
+    amount,
+    method: 'CASH',
+    paidOn: '2026-12-24',
+    voidedOn: index < amounts.length ? null : '2026-12-24',
+  })),
+})
+
+it('subtracts the payments, except the voided ones', () => {
+  expect(planBalance(plan('APPROVED', [10000.1, 20000.1], [5000]))).toEqual({
+    paid: 30000.2,
+    due: 10000.1,
+  })
+})
+
+it('counts the debt only of the plans that were accepted', () => {
+  expect(
+    totalDebt([
+      plan('PENDING', []),
+      plan('REJECTED', []),
+      plan('APPROVED', [40000]),
+      plan('COMPLETED', [30000]),
+    ]),
+  ).toBe(10000.6)
 })

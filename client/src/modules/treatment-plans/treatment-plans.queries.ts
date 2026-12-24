@@ -35,7 +35,7 @@ export const usePatientCoverages = (patientId?: number) =>
       request(`/patients/${patientId}/coverages`, patientCoveragesSchema),
   })
 
-const useInvalidateTreatmentPlans = () => {
+export const useInvalidateTreatmentPlans = () => {
   const queryClient = useQueryClient()
   return () => queryClient.invalidateQueries({ queryKey: ['treatment-plans'] })
 }

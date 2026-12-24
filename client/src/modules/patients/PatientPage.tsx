@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { formatDocument } from '../../lib/format-document'
+import { PatientDebt } from '../payments/PatientDebt'
 import { TreatmentPlanList } from '../treatment-plans/TreatmentPlanList'
 import { formatAge, formatPhone, formatPlan } from './patients.format'
 import { usePatient } from './patients.queries'
@@ -68,6 +69,7 @@ export function PatientPage() {
             Nuevo presupuesto
           </Link>
         </div>
+        <PatientDebt patientId={id} />
         <TreatmentPlanList
           patientId={id}
           emptyText="Todavía no tiene presupuestos."

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { dateSchema, idSchema } from './common'
 import { coverageValues, patientShare, type CoverageValues } from './coverages'
+import { paymentSchema } from './payments'
 import { patientSchema } from './patients'
 import { practitionerSchema } from './practitioners'
 import {
@@ -65,6 +66,7 @@ export const treatmentPlanSchema = z.object({
     licenseNumber: true,
   }),
   items: z.array(treatmentPlanItemSchema),
+  payments: z.array(paymentSchema),
 })
 
 export type TreatmentPlan = z.infer<typeof treatmentPlanSchema>
@@ -119,3 +121,32 @@ export const planTotals = (
     patient: toCents(patient),
   }
 }
+
+// Nothing is owed for a plan that the patient has not accepted.
+export const hasDebt = ({ status }: Pick<TreatmentPlan, 'status'>) =>
+  status === 'APPROVED' || status === 'COMPLETED'
+
+// The balance is never stored either: it is what the patient pays for the items
+// minus their payments.
+export const planBalance = ({
+  items,
+  payments,
+}: Pick<TreatmentPlan, 'items' | 'payments'>) => {
+  const paid = payments
+    .filter(({ voidedOn }) => voidedOn === null)
+    .reduce((total, { amount }) => total + amount, 0)
+  return {
+    paid: toCents(paid),
+    due: toCents(planTotals(items).patient - paid),
+  }
+}
+
+// What a patient owes for all their plans.
+export const totalDebt = (
+  plans: Pick<TreatmentPlan, 'status' | 'items' | 'payments'>[],
+) =>
+  toCents(
+    plans
+      .filter(hasDebt)
+      .reduce((total, plan) => total + planBalance(plan).due, 0),
+  )

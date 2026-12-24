@@ -6,10 +6,10 @@ const INVALID_PRICE = 'Ingresá un precio válido, por ejemplo 25.000'
 const INVALID_DURATION = 'Elegí la duración'
 
 // In pesos, with two decimals at most.
-export const priceSchema = z
-  .number(INVALID_PRICE)
-  .max(999_999_999, INVALID_PRICE)
-  .multipleOf(0.01, INVALID_PRICE)
+export const moneySchema = (message: string) =>
+  z.number(message).max(999_999_999, message).multipleOf(0.01, message)
+
+export const priceSchema = moneySchema(INVALID_PRICE)
 
 // What the clinic does: a consultation, a cleaning, an implant...
 export const procedureSchema = z.object({
