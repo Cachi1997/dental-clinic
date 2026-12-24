@@ -1,5 +1,9 @@
-import { useMutation } from '@tanstack/react-query'
-import { treatmentPlanSchema, type DraftPayment } from '@dental-clinic/shared'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  treatmentPlanSchema,
+  type DraftPayment,
+  type SingleVisit,
+} from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 import { useInvalidateTreatmentPlans } from '../treatment-plans/treatment-plans.queries'
 
@@ -14,6 +18,25 @@ export const useCreatePayment = (treatmentPlanId: number) =>
     // Also after an error: the balance may have changed somewhere else.
     onSettled: useInvalidateTreatmentPlans(),
   })
+
+export const useChargeSingleVisit = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (visit: SingleVisit) =>
+      request('/treatment-plans/single-visits', treatmentPlanSchema, {
+        method: 'POST',
+        body: visit,
+      }),
+    onSuccess: useInvalidateTreatmentPlans(),
+    // The price or the coverage may have changed, so the form shows the new
+    // amount before trying again.
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['procedures'] }),
+        queryClient.invalidateQueries({ queryKey: ['patients'] }),
+      ]),
+  })
+}
 
 export const useVoidPayment = (treatmentPlanId: number, id: number) =>
   useMutation({

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import {
   patientCoveragesSchema,
+  planBalance,
   today,
   treatmentPlanSchema,
 } from '@dental-clinic/shared'
@@ -180,7 +181,7 @@ describe('POST /api/treatment-plans', () => {
     const practitioner = await post()
 
     expect(procedure.body).toEqual({
-      errors: { procedures: 'Una de las prestaciones elegidas no está activa' },
+      errors: { procedures: 'Elegiste una prestación que no está activa' },
     })
     expect(practitioner.body).toEqual({
       errors: { practitionerId: 'El profesional elegido no está activo' },
@@ -298,7 +299,7 @@ describe('PUT /api/treatment-plans/:id', () => {
 
     expect(same.status).toBe(200)
     expect(more.body).toEqual({
-      errors: { procedures: 'Una de las prestaciones elegidas no está activa' },
+      errors: { procedures: 'Elegiste una prestación que no está activa' },
     })
     expect(await get(plan.id)).toEqual(plan)
   })
@@ -321,6 +322,74 @@ describe('PUT /api/treatment-plans/:id', () => {
 
   it.each(['99', 'abc'])('returns 404 for the plan %s', async (id) => {
     expect((await put(id)).status).toBe(404)
+  })
+})
+
+describe('POST /api/treatment-plans/single-visits', () => {
+  // 48.000 with 30 % covered.
+  const visit = {
+    patientId: 1,
+    practitionerId: 1,
+    procedureId: 1,
+    method: 'CASH',
+    amount: 33600,
+  }
+  const charge = (overrides: Record<string, unknown> = {}) =>
+    request(app)
+      .post(`${URL}/single-visits`)
+      .send({ ...visit, ...overrides })
+
+  it('creates a completed plan, done and paid today', async () => {
+    const response = await charge()
+    const plan = asPlan(response.body)
+
+    expect(response.status).toBe(201)
+    expect(plan).toMatchObject({
+      status: 'COMPLETED',
+      createdOn: today(),
+      approvedOn: today(),
+      completedOn: today(),
+      payments: [{ amount: 33600, method: 'CASH', paidOn: today() }],
+    })
+    expect(summary(plan)).toEqual([['Obturación', 48000, 30, null]])
+    expect(plan.items[0]?.performedOn).toBe(today())
+    expect(planBalance(plan).due).toBe(0)
+  })
+
+  it('does not charge if the price is not what the screen said', async () => {
+    await prisma.procedure.update({ where: { id: 1 }, data: { price: 50000 } })
+
+    const response = await charge()
+
+    expect(response.status).toBe(409)
+    expect(await prisma.treatmentPlan.count()).toBe(0)
+    expect(await prisma.payment.count()).toBe(0)
+  })
+
+  it('does not charge what is completely covered', async () => {
+    await prisma.coverage.updateMany({
+      where: { procedureId: 1 },
+      data: { coveragePercentage: 100 },
+    })
+
+    expect((await charge({ amount: 0 })).status).toBe(400)
+    expect(await prisma.treatmentPlan.count()).toBe(0)
+  })
+
+  it.each([
+    ['patientId', { patientId: 99 }],
+    ['practitionerId', { practitionerId: 99 }],
+    ['procedureId', { procedureId: 99 }],
+    ['procedureId', { procedureId: undefined }],
+    ['method', { method: '' }],
+  ])('rejects a wrong %s', async (field, overrides) => {
+    const response = await charge(overrides)
+
+    expect(response.status).toBe(400)
+    expect(Object.keys((response.body as { errors: object }).errors)).toEqual([
+      field,
+    ])
+    expect(await prisma.treatmentPlan.count()).toBe(0)
   })
 })
 

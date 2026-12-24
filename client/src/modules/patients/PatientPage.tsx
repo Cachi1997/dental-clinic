@@ -62,12 +62,20 @@ export function PatientPage() {
           <h2 id="treatment-plans" className="text-lg font-semibold">
             Presupuestos
           </h2>
-          <Link
-            to={`/presupuestos/nuevo?paciente=${id}`}
-            className={secondaryButton}
-          >
-            Nuevo presupuesto
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to={`/presupuestos/consulta?paciente=${id}`}
+              className={secondaryButton}
+            >
+              Cobrar una consulta
+            </Link>
+            <Link
+              to={`/presupuestos/nuevo?paciente=${id}`}
+              className={secondaryButton}
+            >
+              Nuevo presupuesto
+            </Link>
+          </div>
         </div>
         <PatientDebt patientId={id} />
         <TreatmentPlanList

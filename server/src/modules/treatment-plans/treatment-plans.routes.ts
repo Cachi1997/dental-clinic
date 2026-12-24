@@ -1,12 +1,14 @@
 import { Router, type Response } from 'express'
 import {
   draftTreatmentPlanSchema,
+  singleVisitSchema,
   treatmentPlanAnswerSchema,
   treatmentPlanRevisionSchema,
 } from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
 import {
   answerTreatmentPlan,
+  chargeSingleVisit,
   createTreatmentPlan,
   findTreatmentPlan,
   listTreatmentPlans,
@@ -18,7 +20,12 @@ export const treatmentPlansRouter = Router()
 
 const NOT_FOUND = { message: 'Presupuesto no encontrado' }
 
-const sendFailure = (res: Response, reason: TreatmentPlanFailure) => {
+// The field that has the procedures is not the same in every request.
+const sendFailure = (
+  res: Response,
+  reason: TreatmentPlanFailure,
+  procedureField = 'procedures',
+) => {
   switch (reason) {
     case 'not_found':
       res.status(404).json(NOT_FOUND)
@@ -38,6 +45,11 @@ const sendFailure = (res: Response, reason: TreatmentPlanFailure) => {
         message: 'El presupuesto tiene pagos. Anulalos antes de cambiarlo',
       })
       return
+    case 'amount_changed':
+      res.status(409).json({
+        message: 'El precio o la cobertura cambió. Revisá el monto',
+      })
+      return
     case 'patient_not_found':
       res
         .status(400)
@@ -55,13 +67,13 @@ const sendFailure = (res: Response, reason: TreatmentPlanFailure) => {
       return
     case 'procedure_not_found':
       res.status(400).json({
-        errors: { procedures: 'Una de las prestaciones elegidas no existe' },
+        errors: { [procedureField]: 'Elegiste una prestación que no existe' },
       })
       return
     case 'procedure_inactive':
       res.status(400).json({
         errors: {
-          procedures: 'Una de las prestaciones elegidas no está activa',
+          [procedureField]: 'Elegiste una prestación que no está activa',
         },
       })
       return
@@ -104,6 +116,21 @@ treatmentPlansRouter.post('/', async (req, res) => {
   const result = await createTreatmentPlan(data)
   if (!result.ok) {
     sendFailure(res, result.reason)
+    return
+  }
+  res.status(201).json(result.treatmentPlan)
+})
+
+treatmentPlansRouter.post('/single-visits', async (req, res) => {
+  const { data, errors } = parseBody(singleVisitSchema, req.body)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+
+  const result = await chargeSingleVisit(data)
+  if (!result.ok) {
+    sendFailure(res, result.reason, 'procedureId')
     return
   }
   res.status(201).json(result.treatmentPlan)

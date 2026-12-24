@@ -1,9 +1,11 @@
 import {
   planBalance,
+  planTotals,
   reviseItems,
   today,
   type DraftTreatmentPlan,
   type ProcedureQuantity,
+  type SingleVisit,
   type TreatmentPlan,
   type TreatmentPlanAnswer,
   type TreatmentPlanRevision,
@@ -17,6 +19,7 @@ export type TreatmentPlanFailure =
   | 'already_answered'
   | 'not_pending'
   | 'has_payments'
+  | 'amount_changed'
   | 'patient_not_found'
   | 'practitioner_not_found'
   | 'practitioner_inactive'
@@ -171,6 +174,52 @@ export const createTreatmentPlan = async ({
       practitionerId,
       createdOn: new Date(today()),
       items: { create: built.items },
+    },
+    include: withDetails,
+  })
+  return { ok: true, treatmentPlan: toTreatmentPlan(row) }
+}
+
+// Charges a procedure that was just done: a completed plan with its item and its
+// payment. Prisma saves nested records in a single transaction.
+export const chargeSingleVisit = async ({
+  patientId,
+  practitionerId,
+  procedureId,
+  amount,
+  method,
+}: SingleVisit): Promise<SaveTreatmentPlanResult> => {
+  const chosen = [{ procedureId, quantity: 1 }]
+  const [sources, practitionerFailure] = await Promise.all([
+    findSources(patientId, chosen),
+    checkPractitioner(practitionerId),
+  ])
+  if (!sources) return { ok: false, reason: 'patient_not_found' }
+  if (practitionerFailure) return { ok: false, reason: practitionerFailure }
+
+  const built = buildItems(chosen, sources)
+  if (!built.ok) return built
+  const { patient } = planTotals(
+    built.items.map((item) => ({
+      ...item,
+      unitPrice: item.unitPrice.toNumber(),
+    })),
+  )
+  if (patient !== amount) return { ok: false, reason: 'amount_changed' }
+
+  const now = new Date(today())
+  const row = await prisma.treatmentPlan.create({
+    data: {
+      patientId,
+      practitionerId,
+      status: 'COMPLETED',
+      createdOn: now,
+      approvedOn: now,
+      completedOn: now,
+      items: {
+        create: built.items.map((item) => ({ ...item, performedOn: now })),
+      },
+      payments: { create: { amount, method, paidOn: now } },
     },
     include: withDetails,
   })

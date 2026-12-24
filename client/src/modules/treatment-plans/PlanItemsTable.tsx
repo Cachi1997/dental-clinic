@@ -1,20 +1,11 @@
 import { patientShare, planTotals } from '@dental-clinic/shared'
 import { formatPrice } from '../../lib/price'
-import type { PlanLine } from './treatment-plans.format'
+import { formatCovered, type PlanLine } from './treatment-plans.format'
 
 const cell = 'px-3 py-2 text-right sm:px-4'
 const nameCell =
   'col-span-3 px-3 pt-2 text-left font-normal wrap-anywhere sm:px-4 sm:pb-2'
 const row = 'grid grid-cols-3 break-inside-avoid sm:table-row'
-
-const formatCovered = (line: PlanLine) => {
-  const covered = formatPrice(
-    line.unitPrice - patientShare(line.unitPrice, line),
-  )
-  return line.coveragePercentage === null
-    ? covered
-    : `${covered} (${String(line.coveragePercentage).replace('.', ',')}\u00a0%)`
-}
 
 // Each procedure with what the insurance covers and what the patient pays, and
 // the totals. On small screens the name goes above its amounts. Browsers stop

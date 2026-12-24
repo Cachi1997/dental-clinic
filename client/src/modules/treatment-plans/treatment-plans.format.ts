@@ -1,4 +1,5 @@
 import {
+  patientShare,
   reviseItems,
   type CoverageValues,
   type PatientCoverages,
@@ -7,6 +8,7 @@ import {
   type TreatmentPlanItem,
   type TreatmentPlanStatus,
 } from '@dental-clinic/shared'
+import { formatPrice } from '../../lib/price'
 
 export const statusLabels: Record<TreatmentPlanStatus, string> = {
   PENDING: 'Pendiente',
@@ -19,6 +21,16 @@ export type PlanLine = CoverageValues & {
   key: number | string
   name: string
   unitPrice: number
+}
+
+// What the insurance covers, as '$ 49.500 (30 %)'.
+export const formatCovered = (line: PlanLine) => {
+  const covered = formatPrice(
+    line.unitPrice - patientShare(line.unitPrice, line),
+  )
+  return line.coveragePercentage === null
+    ? covered
+    : `${covered} (${String(line.coveragePercentage).replace('.', ',')}\u00a0%)`
 }
 
 export const toPlanLine = (item: TreatmentPlanItem): PlanLine => ({
