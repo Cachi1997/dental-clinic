@@ -9,26 +9,25 @@ import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
-import { openRangesOn } from '../opening-profiles/open-ranges'
 import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
+import { outsideHoursReasons } from '../opening-profiles/outside-hours'
 import { formatDay } from './appointments.format'
 import { useDayAppointments } from './appointments.queries'
+import { AppointmentPanel } from './AppointmentPanel'
 import { DaySchedule } from './DaySchedule'
+import { APPOINTMENT_PARAM, DAY_PARAM, scheduleUrl } from './schedule-url'
 
-const PARAM = 'fecha'
-
-// The day lives in the URL: /agenda?fecha=2026-12-22. Without it, or with one
-// that is not a date, the schedule shows today.
+// Without a day in the URL, or with one that is not a date, it shows today.
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
-  const date = dateSchema.safeParse(params.get(PARAM)).data ?? today()
+  const date = dateSchema.safeParse(params.get(DAY_PARAM)).data ?? today()
 
   return (
     <>
       <PageHeader
         title="Agenda"
         actions={
-          <Link to={`nuevo?${PARAM}=${date}`} className={primaryButton}>
+          <Link to={`nuevo?${DAY_PARAM}=${date}`} className={primaryButton}>
             Dar turno
           </Link>
         }
@@ -37,7 +36,7 @@ export function SchedulePage() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <nav aria-label="Día" className="flex gap-2">
           <Link
-            to={`?${PARAM}=${addDays(date, -1)}`}
+            to={scheduleUrl(addDays(date, -1))}
             aria-label="Día anterior"
             className={secondaryButton}
           >
@@ -47,7 +46,7 @@ export function SchedulePage() {
             Hoy
           </Link>
           <Link
-            to={`?${PARAM}=${addDays(date, 1)}`}
+            to={scheduleUrl(addDays(date, 1))}
             aria-label="Día siguiente"
             className={secondaryButton}
           >
@@ -60,7 +59,7 @@ export function SchedulePage() {
           value={date}
           onChange={(event) => {
             const { value } = event.target
-            if (value) setParams({ [PARAM]: value }, { replace: true })
+            if (value) setParams({ [DAY_PARAM]: value }, { replace: true })
           }}
           className="rounded-md border border-muted bg-surface px-3 py-2"
         />
@@ -69,18 +68,32 @@ export function SchedulePage() {
         </p>
       </div>
 
-      <Day date={date} />
+      <Day
+        date={date}
+        selectedId={params.get(APPOINTMENT_PARAM)}
+        onClose={() => setParams({ [DAY_PARAM]: date }, { replace: true })}
+      />
     </>
   )
 }
 
-function Day({ date }: { date: string }) {
+type DayProps = {
+  date: string
+  // The appointment to show in the panel.
+  selectedId: string | null
+  onClose: () => void
+}
+
+function Day({ date, selectedId, onClose }: DayProps) {
   const chairs = useChairs()
   const openingProfiles = useOpeningProfiles()
   const appointments = useDayAppointments(date)
 
   if (chairs.data && openingProfiles.data && appointments.data) {
     const profile = openingProfileOn(openingProfiles.data, date)
+    const selected = appointments.data.find(
+      ({ id }) => String(id) === selectedId,
+    )
     return chairs.data.length > 0 ? (
       <>
         {profile && !profile.isDefault && (
@@ -88,10 +101,18 @@ function Day({ date }: { date: string }) {
         )}
         <DaySchedule
           date={date}
-          open={openRangesOn(openingProfiles.data, date)}
+          openingProfiles={openingProfiles.data}
           chairs={chairs.data}
           appointments={appointments.data}
         />
+        {selected && (
+          <AppointmentPanel
+            key={selected.id}
+            appointment={selected}
+            reasons={outsideHoursReasons(openingProfiles.data, selected)}
+            onClose={onClose}
+          />
+        )}
       </>
     ) : (
       <p>

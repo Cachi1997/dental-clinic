@@ -5,6 +5,7 @@ import { QueryError } from '../../components/QueryStatus'
 import { formatDay, formatTimeRange } from '../appointments/appointments.format'
 import { useUpcomingAppointments } from '../appointments/appointments.queries'
 import { formatPhone } from '../patients/patients.format'
+import { scheduleUrl } from '../appointments/schedule-url'
 import { findOutsideHours } from './outside-hours'
 
 // More than these are shown on request, so the profiles stay in sight.
@@ -65,7 +66,7 @@ export function OutsideHoursNotice({
               return (
                 <li key={id} className="px-4 py-3">
                   <Link
-                    to={`/agenda?fecha=${date}`}
+                    to={scheduleUrl(date, id)}
                     className="inline-block font-medium text-brand underline first-letter:uppercase"
                   >
                     {formatDay(date)}, {formatTimeRange(appointment)}

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   appointmentSchema,
   today,
+  type AppointmentStatus,
   type DraftAppointment,
 } from '@dental-clinic/shared'
 import { request } from '../../lib/api'
@@ -35,17 +36,45 @@ export const useUpcomingAppointments = () =>
     },
   })
 
-export const useCreateAppointment = () => {
+export const useAppointment = (id: number) =>
+  useQuery({
+    queryKey: ['appointments', id],
+    queryFn: () => request(`/appointments/${id}`, appointmentSchema),
+  })
+
+// Also after an error: when the time is taken, somebody else booked it and the
+// schedule on this screen is out of date.
+const useInvalidateAppointments = () => {
   const queryClient = useQueryClient()
-  return useMutation({
+  return () => queryClient.invalidateQueries({ queryKey: ['appointments'] })
+}
+
+export const useUpdateAppointment = (id: number) =>
+  useMutation({
+    mutationFn: (draft: DraftAppointment) =>
+      request(`/appointments/${id}`, appointmentSchema, {
+        method: 'PUT',
+        body: draft,
+      }),
+    onSettled: useInvalidateAppointments(),
+  })
+
+export const useUpdateAppointmentStatus = (id: number) =>
+  useMutation({
+    mutationFn: (status: AppointmentStatus) =>
+      request(`/appointments/${id}/status`, appointmentSchema, {
+        method: 'PUT',
+        body: { status },
+      }),
+    onSettled: useInvalidateAppointments(),
+  })
+
+export const useCreateAppointment = () =>
+  useMutation({
     mutationFn: (draft: DraftAppointment) =>
       request('/appointments', appointmentSchema, {
         method: 'POST',
         body: draft,
       }),
-    // Also after an error: when the time is taken, somebody else booked it and
-    // the schedule on this screen is out of date.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ['appointments'] }),
+    onSettled: useInvalidateAppointments(),
   })
-}

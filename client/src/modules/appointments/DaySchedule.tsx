@@ -6,8 +6,14 @@ import {
   type Appointment,
   type AppointmentStatus,
   type Chair,
+  type OpeningProfile,
 } from '@dental-clinic/shared'
-import { isOpenDuring, type MinuteRange } from '../opening-profiles/open-ranges'
+import {
+  isOpenDuring,
+  openRangesOn,
+  type MinuteRange,
+} from '../opening-profiles/open-ranges'
+import { outsideHoursReasons } from '../opening-profiles/outside-hours'
 import {
   formatTimeRange,
   isCancelled,
@@ -22,11 +28,11 @@ import {
   totalHeight,
   visibleRanges,
 } from './day-layout'
+import { scheduleUrl } from './schedule-url'
 
 type DayScheduleProps = {
   date: string
-  // When the clinic opens that day.
-  open: MinuteRange[]
+  openingProfiles: OpeningProfile[]
   chairs: Chair[]
   appointments: Appointment[]
 }
@@ -34,10 +40,11 @@ type DayScheduleProps = {
 // One column per chair, with each appointment placed and sized by its time.
 export function DaySchedule({
   date,
-  open,
+  openingProfiles,
   chairs,
   appointments,
 }: DayScheduleProps) {
+  const open = openRangesOn(openingProfiles, date)
   // Cancelled appointments free their time, so another one can take their place
   // in the column. They are listed apart.
   const active = appointments.filter((item) => !isCancelled(item))
@@ -75,6 +82,7 @@ export function DaySchedule({
               <ChairColumn
                 key={chair.id}
                 date={date}
+                openingProfiles={openingProfiles}
                 open={open}
                 chair={chair}
                 appointments={active.filter(
@@ -110,9 +118,15 @@ export function DaySchedule({
           <ul className="space-y-1 text-muted">
             {cancelled.map((appointment) => (
               <li key={appointment.id}>
-                {clinicTime(appointment.startsAt)} ·{' '}
-                {appointment.patient.lastName}, {appointment.patient.firstName}{' '}
-                · {statusLabels[appointment.status]}
+                <Link
+                  to={scheduleUrl(date, appointment.id)}
+                  className="hover:underline"
+                >
+                  {clinicTime(appointment.startsAt)} ·{' '}
+                  {appointment.patient.lastName},{' '}
+                  {appointment.patient.firstName} ·{' '}
+                  {statusLabels[appointment.status]}
+                </Link>
               </li>
             ))}
           </ul>
@@ -124,12 +138,15 @@ export function DaySchedule({
 
 type ChairColumnProps = Omit<DayScheduleProps, 'chairs'> & {
   chair: Chair
+  // When the clinic opens that day.
+  open: MinuteRange[]
   visible: MinuteRange[]
   height: number
 }
 
 function ChairColumn({
   date,
+  openingProfiles,
   open,
   chair,
   appointments,
@@ -179,7 +196,11 @@ function ChairColumn({
           {appointments.map((appointment) => (
             <AppointmentBlock
               key={appointment.id}
+              date={date}
               appointment={appointment}
+              isOutside={
+                outsideHoursReasons(openingProfiles, appointment).length > 0
+              }
               visible={visible}
             />
           ))}
@@ -196,10 +217,15 @@ const blockStyles: Partial<Record<AppointmentStatus, string>> = {
 }
 
 function AppointmentBlock({
+  date,
   appointment,
+  isOutside,
   visible,
 }: {
+  date: string
   appointment: Appointment
+  // Outside the hours of the clinic, or of the practitioner.
+  isOutside: boolean
   visible: MinuteRange[]
 }) {
   const { patient, practitioner, status } = appointment
@@ -216,20 +242,32 @@ function AppointmentBlock({
     .join(' · ')
 
   return (
+    // A pixel on each side separates it from the ones before and after.
     <li
-      title={`${name} · ${details}`}
-      className={`absolute inset-x-1 overflow-hidden rounded-sm border-l-4 px-2 text-sm ${
-        // Everything goes in one line when there is no room for two.
-        duration < 30 ? 'flex items-center gap-2' : 'py-1 leading-5'
-      } ${blockStyles[status] ?? ''}`}
-      // A pixel on each side separates it from the ones before and after.
+      className="absolute inset-x-1"
       style={{ top: top + 1, height: height - 1 }}
     >
-      {/* In one line, the name takes the room it needs before the details. */}
-      <p className="max-w-full shrink-0 truncate font-medium">{name}</p>
-      <p className={`text-muted ${duration < 45 ? 'truncate' : ''}`}>
-        {details}
-      </p>
+      <Link
+        to={scheduleUrl(date, appointment.id)}
+        title={[name, isOutside && 'Fuera de horario', details]
+          .filter(Boolean)
+          .join(' · ')}
+        className={`h-full overflow-hidden rounded-sm border-l-4 px-2 text-sm hover:brightness-95 ${
+          // Everything goes in one line when there is no room for two.
+          duration < 30 ? 'flex items-center gap-2' : 'block py-1 leading-5'
+        } ${blockStyles[status] ?? ''}`}
+      >
+        {/* In one line, the name takes the room it needs before the details. */}
+        <p className="max-w-full shrink-0 truncate font-medium">{name}</p>
+        <p className={`text-muted ${duration < 45 ? 'truncate' : ''}`}>
+          {isOutside && (
+            <span className="font-medium text-warning">
+              Fuera de horario ·{' '}
+            </span>
+          )}
+          {details}
+        </p>
+      </Link>
     </li>
   )
 }

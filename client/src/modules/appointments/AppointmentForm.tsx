@@ -14,6 +14,7 @@ import {
   dateSchema,
   toMinutes,
   draftAppointmentSchema,
+  type Appointment,
   type Chair,
   type DraftAppointment,
   type OpeningProfile,
@@ -68,6 +69,8 @@ type AppointmentFormProps = {
   practitioners: Practitioner[]
   chairs: Chair[]
   openingProfiles: OpeningProfile[]
+  // The current patient, when the appointment already exists.
+  patient?: Appointment['patient']
   defaultValues: DefaultValues<FormValues>
   onSave: (draft: DraftAppointment) => Promise<void>
   cancelTo: string
@@ -77,6 +80,7 @@ export function AppointmentForm({
   practitioners,
   chairs,
   openingProfiles,
+  patient,
   defaultValues,
   onSave,
   cancelTo,
@@ -95,6 +99,13 @@ export function AppointmentForm({
     field: { ref: patientRef, onChange: onPatientChange },
   } = useController({ control, name: 'patientId' })
 
+  // An appointment can already take longer than the usual options.
+  const current = defaultValues.duration
+  const options =
+    current && !durations.includes(current)
+      ? [...durations, current]
+      : durations
+
   const onSubmit = handleSubmit(async (draft) => {
     try {
       await onSave(draft)
@@ -112,6 +123,7 @@ export function AppointmentForm({
     >
       <PatientPicker
         ref={patientRef}
+        defaultPatient={patient}
         onChange={onPatientChange}
         error={errors.patientId?.message}
       />
@@ -163,7 +175,7 @@ export function AppointmentForm({
           error={errors.duration?.message}
           {...register('duration', { valueAsNumber: true })}
         >
-          {durations.map((minutes) => (
+          {options.map((minutes) => (
             <option key={minutes} value={minutes}>
               {formatDuration(minutes)}
             </option>

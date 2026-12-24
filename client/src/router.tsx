@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { ErrorPage } from './components/ErrorPage'
 import { NotFoundPage } from './components/NotFoundPage'
+import { EditAppointmentPage } from './modules/appointments/EditAppointmentPage'
 import { NewAppointmentPage } from './modules/appointments/NewAppointmentPage'
 import { SchedulePage } from './modules/appointments/SchedulePage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
@@ -30,6 +31,10 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/agenda" replace /> },
           { path: 'agenda', element: <SchedulePage /> },
           { path: 'agenda/nuevo', element: <NewAppointmentPage /> },
+          {
+            path: 'agenda/:appointmentId/editar',
+            element: <EditAppointmentPage />,
+          },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/:patientId', element: <PatientPage /> },

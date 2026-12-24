@@ -1,4 +1,5 @@
 import {
+  clinicDate,
   clinicTime,
   type Appointment,
   type AppointmentStatus,
@@ -20,6 +21,29 @@ export const formatTimeRange = ({
   endsAt,
 }: Pick<Appointment, 'startsAt' | 'endsAt'>) =>
   `${clinicTime(startsAt)} a ${clinicTime(endsAt)}`
+
+// In minutes.
+export const getDuration = ({
+  startsAt,
+  endsAt,
+}: Pick<Appointment, 'startsAt' | 'endsAt'>) =>
+  (Date.parse(endsAt) - Date.parse(startsAt)) / 60_000
+
+// The statuses that an appointment can get next. The scheduled one undoes a
+// mistake, and nobody can attend or miss a day that has not arrived.
+export const nextStatuses = (
+  { status, startsAt }: Pick<Appointment, 'status' | 'startsAt'>,
+  today: string,
+): AppointmentStatus[] => {
+  if (status !== 'SCHEDULED') return ['SCHEDULED']
+  return [
+    ...(clinicDate(startsAt) <= today
+      ? (['ATTENDED', 'NO_SHOW'] as const)
+      : []),
+    'CANCELLED_BY_PATIENT',
+    'CANCELLED_BY_OFFICE',
+  ]
+}
 
 const dayFormat = new Intl.DateTimeFormat('es-AR', {
   dateStyle: 'full',

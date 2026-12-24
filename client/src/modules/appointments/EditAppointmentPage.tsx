@@ -1,0 +1,71 @@
+import { useNavigate, useParams } from 'react-router'
+import { clinicDate, clinicTime } from '@dental-clinic/shared'
+import { PageHeader } from '../../components/PageHeader'
+import { Loading, QueryError } from '../../components/QueryStatus'
+import { useChairs } from '../chairs/chairs.queries'
+import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
+import { usePractitioners } from '../practitioners/practitioners.queries'
+import { getDuration } from './appointments.format'
+import { useAppointment, useUpdateAppointment } from './appointments.queries'
+import { AppointmentForm } from './AppointmentForm'
+import { scheduleUrl } from './schedule-url'
+
+export function EditAppointmentPage() {
+  const id = Number(useParams().appointmentId)
+  const navigate = useNavigate()
+  const appointment = useAppointment(id)
+  const chairs = useChairs()
+  const practitioners = usePractitioners()
+  const openingProfiles = useOpeningProfiles()
+  const { mutateAsync: updateAppointment } = useUpdateAppointment(id)
+
+  const { data } = appointment
+  const back = data ? scheduleUrl(clinicDate(data.startsAt), id) : '/agenda'
+  const failed = [appointment, chairs, practitioners, openingProfiles].find(
+    ({ error }) => error,
+  )
+
+  return (
+    <>
+      <PageHeader title="Editar turno" back={{ to: back, label: 'Agenda' }} />
+      {/* The form copies the data once, when it appears, so it waits for the
+          current version instead of starting from a cached one. */}
+      {data &&
+      appointment.isFetchedAfterMount &&
+      chairs.data &&
+      practitioners.data &&
+      openingProfiles.data ? (
+        <AppointmentForm
+          // The appointment keeps its practitioner after they are deactivated.
+          practitioners={practitioners.data.filter(
+            (item) => item.isActive || item.id === data.practitioner.id,
+          )}
+          chairs={chairs.data}
+          openingProfiles={openingProfiles.data}
+          patient={data.patient}
+          defaultValues={{
+            patientId: data.patient.id,
+            practitionerId: data.practitioner.id,
+            chairId: data.chair.id,
+            date: clinicDate(data.startsAt),
+            time: clinicTime(data.startsAt),
+            duration: getDuration(data),
+          }}
+          cancelTo={back}
+          onSave={async (draft) => {
+            const { startsAt } = await updateAppointment(draft)
+            await navigate(scheduleUrl(clinicDate(startsAt)), { replace: true })
+          }}
+        />
+      ) : failed?.error ? (
+        <QueryError
+          error={failed.error}
+          isRetrying={failed.isFetching}
+          onRetry={() => void failed.refetch()}
+        />
+      ) : (
+        <Loading>Cargando turno…</Loading>
+      )}
+    </>
+  )
+}

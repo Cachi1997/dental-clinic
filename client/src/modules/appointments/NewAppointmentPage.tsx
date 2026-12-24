@@ -7,10 +7,9 @@ import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries
 import { usePractitioners } from '../practitioners/practitioners.queries'
 import { useCreateAppointment } from './appointments.queries'
 import { AppointmentForm } from './AppointmentForm'
+import { DAY_PARAM, scheduleUrl } from './schedule-url'
 
 const DEFAULT_DURATION = 30
-
-const dayUrl = (date: string) => `/agenda?fecha=${date}`
 
 // The schedule sends the day, the time and the chair of the free slot that was
 // clicked: /agenda/nuevo?fecha=2026-12-22&hora=10:00&sillon=1
@@ -21,12 +20,12 @@ export function NewAppointmentPage() {
   const practitioners = usePractitioners()
   const openingProfiles = useOpeningProfiles()
   const { mutateAsync: createAppointment } = useCreateAppointment()
-  const date = dateSchema.safeParse(params.get('fecha')).data ?? today()
+  const date = dateSchema.safeParse(params.get(DAY_PARAM)).data ?? today()
 
   const header = (
     <PageHeader
       title="Dar turno"
-      back={{ to: dayUrl(date), label: 'Agenda' }}
+      back={{ to: scheduleUrl(date), label: 'Agenda' }}
     />
   )
 
@@ -83,10 +82,10 @@ export function NewAppointmentPage() {
             time: params.get('hora') ?? '',
             duration: DEFAULT_DURATION,
           }}
-          cancelTo={dayUrl(date)}
+          cancelTo={scheduleUrl(date)}
           onSave={async (draft) => {
             const { startsAt } = await createAppointment(draft)
-            await navigate(dayUrl(clinicDate(startsAt)), { replace: true })
+            await navigate(scheduleUrl(clinicDate(startsAt)), { replace: true })
           }}
         />
       )}

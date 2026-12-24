@@ -1,23 +1,33 @@
 import { useState, type Ref } from 'react'
-import type { Patient } from '@dental-clinic/shared'
+import type { Appointment, Patient } from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
 import { TextField } from '../../components/fields'
 import { formatDocument } from '../../lib/format-document'
 import { useDebounced } from '../../lib/use-debounced'
+import { formatPhone } from '../patients/patients.format'
 import { usePatients } from '../patients/patients.queries'
 
 const MIN_LETTERS = 2
 const MAX_RESULTS = 8
 
 type PatientPickerProps = {
+  // The one chosen at the beginning, as the appointment has it.
+  defaultPatient?: Appointment['patient']
   onChange: (patientId: number | undefined) => void
   error?: string
   ref?: Ref<HTMLInputElement>
 }
 
 // Searches the patients and keeps the chosen one on screen.
-export function PatientPicker({ onChange, error, ref }: PatientPickerProps) {
-  const [patient, setPatient] = useState<Patient | null>(null)
+export function PatientPicker({
+  defaultPatient,
+  onChange,
+  error,
+  ref,
+}: PatientPickerProps) {
+  const [patient, setPatient] = useState<
+    Patient | Appointment['patient'] | null
+  >(defaultPatient ?? null)
   const [text, setText] = useState('')
 
   const choose = (next: Patient | null) => {
@@ -34,11 +44,16 @@ export function PatientPicker({ onChange, error, ref }: PatientPickerProps) {
             <p className="font-medium">
               {patient.lastName}, {patient.firstName}
             </p>
-            <p className="text-muted">{formatDocument(patient)}</p>
+            <p className="text-muted">
+              {'documentNumber' in patient
+                ? formatDocument(patient)
+                : formatPhone(patient.phone)}
+            </p>
           </div>
           <button
             type="button"
-            autoFocus
+            // Only after choosing: the search that had the focus is gone.
+            autoFocus={patient !== defaultPatient}
             aria-label="Cambiar paciente"
             onClick={() => choose(null)}
             className={secondaryButton}
