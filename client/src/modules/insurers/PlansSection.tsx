@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { primaryButton } from '../../components/button-styles'
 import {
   EditableList,
@@ -49,7 +50,14 @@ export function PlansSection({ insurerId }: { insurerId: number }) {
               editLabel={`Editar el plan ${plan.code}`}
               onEdit={() => setEditing(plan.id)}
             >
-              {plan.description}
+              {plan.description && <p>{plan.description}</p>}
+              <Link
+                to={`planes/${plan.id}`}
+                aria-label={`Coberturas del plan ${plan.code}`}
+                className="text-brand underline"
+              >
+                Coberturas
+              </Link>
             </EditableRow>
           )}
         />

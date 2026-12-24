@@ -1,6 +1,10 @@
 import { Router, type Request, type Response } from 'express'
-import { draftInsurancePlanSchema } from '@dental-clinic/shared'
+import {
+  draftCoveragesSchema,
+  draftInsurancePlanSchema,
+} from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
+import { listCoverages, saveCoverages } from './coverages.service'
 import {
   createPlan,
   findPlan,
@@ -111,4 +115,46 @@ plansRouter.put('/:planId', async (req: Request<PlanParams>, res) => {
     return
   }
   res.json(result.plan)
+})
+
+plansRouter.get('/:planId/coverages', async (req: Request<PlanParams>, res) => {
+  const insurerId = parseId(req.params.insurerId)
+  const planId = parseId(req.params.planId)
+  const coverages =
+    insurerId === null || planId === null
+      ? null
+      : await listCoverages(insurerId, planId)
+  if (!coverages) {
+    res.status(404).json(PLAN_NOT_FOUND)
+    return
+  }
+  res.json(coverages)
+})
+
+plansRouter.put('/:planId/coverages', async (req: Request<PlanParams>, res) => {
+  const insurerId = parseId(req.params.insurerId)
+  const planId = parseId(req.params.planId)
+  if (insurerId === null || planId === null) {
+    res.status(404).json(PLAN_NOT_FOUND)
+    return
+  }
+
+  const { data, errors } = parseBody(draftCoveragesSchema, req.body)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+
+  const result = await saveCoverages(insurerId, planId, data)
+  if (!result.ok) {
+    if (result.reason === 'plan_not_found') {
+      res.status(404).json(PLAN_NOT_FOUND)
+    } else {
+      res.status(400).json({
+        errors: { coverages: 'Una de las prestaciones no existe' },
+      })
+    }
+    return
+  }
+  res.json(result.coverages)
 })

@@ -4,6 +4,9 @@ type FieldInfo = {
   label: string
   error?: string
   hint?: string
+  // For a row of a table whose columns already say it. Screen readers still
+  // read the label.
+  hideLabel?: boolean
 }
 
 const describedBy = (id: string, error?: string, hint?: string) =>
@@ -14,7 +17,11 @@ const describedBy = (id: string, error?: string, hint?: string) =>
 // with messages in Spanish; the browser would block the submit with its own.
 const controlProps = (
   id: string,
-  { error, hint, required }: Omit<FieldInfo, 'label'> & { required?: boolean },
+  {
+    error,
+    hint,
+    required,
+  }: Pick<FieldInfo, 'error' | 'hint'> & { required?: boolean },
 ) => ({
   id,
   'aria-required': required,
@@ -28,13 +35,16 @@ function FieldLabel({
   id,
   label,
   required,
-}: {
+  hideLabel,
+}: Pick<FieldInfo, 'label' | 'hideLabel'> & {
   id: string
-  label: string
   required?: boolean
 }) {
   return (
-    <label htmlFor={id} className="mb-1 block font-medium">
+    <label
+      htmlFor={id}
+      className={hideLabel ? 'sr-only' : 'mb-1 block font-medium'}
+    >
       {label}
       {!required && <span className="font-normal text-muted"> (opcional)</span>}
     </label>
@@ -45,7 +55,7 @@ function FieldNotes({
   id,
   error,
   hint,
-}: Omit<FieldInfo, 'label'> & { id: string }) {
+}: Pick<FieldInfo, 'error' | 'hint'> & { id: string }) {
   return (
     <>
       {hint && (
@@ -69,12 +79,18 @@ export function TextField({
   error,
   hint,
   required,
+  hideLabel,
   ...input
 }: ComponentProps<'input'> & FieldInfo) {
   const id = useId()
   return (
     <div>
-      <FieldLabel id={id} label={label} required={required} />
+      <FieldLabel
+        id={id}
+        label={label}
+        required={required}
+        hideLabel={hideLabel}
+      />
       <input
         autoComplete="off"
         {...input}
@@ -91,7 +107,7 @@ export function TextAreaField({
   hint,
   required,
   ...textarea
-}: ComponentProps<'textarea'> & FieldInfo) {
+}: ComponentProps<'textarea'> & Omit<FieldInfo, 'hideLabel'>) {
   const id = useId()
   return (
     <div>
@@ -112,12 +128,18 @@ export function SelectField({
   error,
   hint,
   required,
+  hideLabel,
   ...select
 }: ComponentProps<'select'> & FieldInfo) {
   const id = useId()
   return (
     <div>
-      <FieldLabel id={id} label={label} required={required} />
+      <FieldLabel
+        id={id}
+        label={label}
+        required={required}
+        hideLabel={hideLabel}
+      />
       <select {...select} {...controlProps(id, { error, hint, required })} />
       <FieldNotes id={id} error={error} hint={hint} />
     </div>
@@ -129,7 +151,7 @@ export function CheckboxField({
   error,
   hint,
   ...input
-}: ComponentProps<'input'> & FieldInfo) {
+}: ComponentProps<'input'> & Omit<FieldInfo, 'hideLabel'>) {
   const id = useId()
   return (
     <div>

@@ -1,0 +1,64 @@
+import { z } from 'zod'
+import { priceSchema, procedureSchema } from './procedures'
+
+const INVALID_PERCENTAGE = 'El porcentaje tiene que ser entre 0 y 100'
+const INVALID_AMOUNT = 'El monto tiene que ser mayor que 0'
+
+// What a plan pays for a procedure: a percentage of its price or a fixed
+// amount, never both. A procedure that the plan does not cover has no coverage.
+const coverageValues = {
+  coveragePercentage: z
+    .number(INVALID_PERCENTAGE)
+    .min(0, INVALID_PERCENTAGE)
+    .max(100, INVALID_PERCENTAGE)
+    .multipleOf(0.01, INVALID_PERCENTAGE)
+    .nullable(),
+  coverageAmount: priceSchema.positive(INVALID_AMOUNT).nullable(),
+}
+
+const draftCoverageSchema = z
+  .object({
+    procedureId: z.int('Elegí la prestación').positive('Elegí la prestación'),
+    ...coverageValues,
+  })
+  .refine(
+    ({ coveragePercentage, coverageAmount }) =>
+      (coveragePercentage === null) !== (coverageAmount === null),
+    {
+      message: 'Indicá un porcentaje o un monto, pero no los dos',
+      path: ['coveragePercentage'],
+    },
+  )
+
+// All the coverages of a plan are saved together.
+export const draftCoveragesSchema = z.object({
+  coverages: z
+    .array(draftCoverageSchema, 'Indicá las coberturas')
+    .refine(
+      (items) =>
+        new Set(items.map(({ procedureId }) => procedureId)).size ===
+        items.length,
+      'Hay una prestación repetida',
+    ),
+})
+
+export const coverageSchema = z.object({
+  procedure: procedureSchema.pick({ id: true, name: true }),
+  ...coverageValues,
+})
+
+export type Coverage = z.infer<typeof coverageSchema>
+export type DraftCoverages = z.infer<typeof draftCoveragesSchema>
+
+// What the patient pays for a procedure. A coverage above the price leaves it
+// at 0: the patient does not receive the difference.
+export const patientShare = (
+  price: number,
+  {
+    coveragePercentage,
+    coverageAmount,
+  }: Pick<Coverage, 'coveragePercentage' | 'coverageAmount'>,
+) => {
+  const covered = coverageAmount ?? (price * (coveragePercentage ?? 0)) / 100
+  return Math.max(0, Math.round((price - covered) * 100) / 100)
+}

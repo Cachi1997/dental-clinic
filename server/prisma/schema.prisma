@@ -61,11 +61,29 @@ model InsurancePlan {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  insurer  Insurer   @relation(fields: [insurerId], references: [id], onDelete: Restrict)
-  patients Patient[]
+  insurer   Insurer    @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  patients  Patient[]
+  coverages Coverage[]
 
   @@unique([insurerId, code])
   @@map("insurance_plans")
+}
+
+// What a plan pays for a procedure. Without a row, the plan does not cover it.
+// The migration adds that it has either a percentage or an amount, and their
+// limits.
+model Coverage {
+  insurancePlanId    Int      @map("insurance_plan_id")
+  procedureId        Int      @map("procedure_id")
+  coveragePercentage Decimal? @map("coverage_percentage") @db.Decimal(5, 2)
+  coverageAmount     Decimal? @map("coverage_amount") @db.Decimal(12, 2)
+
+  insurancePlan InsurancePlan @relation(fields: [insurancePlanId], references: [id], onDelete: Restrict)
+  procedure     Procedure     @relation(fields: [procedureId], references: [id], onDelete: Restrict)
+
+  @@id([insurancePlanId, procedureId])
+  @@index([procedureId])
+  @@map("coverages")
 }
 
 model Insurer {
@@ -126,6 +144,7 @@ model Procedure {
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   appointments AppointmentProcedure[]
+  coverages    Coverage[]
 
   @@map("procedures")
 }

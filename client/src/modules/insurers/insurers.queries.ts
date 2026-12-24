@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  coverageSchema,
   insurancePlanSchema,
   insurerSchema,
+  type DraftCoverages,
   type DraftInsurancePlan,
   type DraftInsurer,
 } from '@dental-clinic/shared'
@@ -9,6 +11,7 @@ import { request } from '../../lib/api'
 
 const insurersSchema = insurerSchema.array()
 const plansSchema = insurancePlanSchema.array()
+const coveragesSchema = coverageSchema.array()
 
 export const useInsurers = () =>
   useQuery({
@@ -26,6 +29,23 @@ export const usePlans = (insurerId: number) =>
   useQuery({
     queryKey: ['insurers', insurerId, 'plans'],
     queryFn: () => request(`/insurers/${insurerId}/plans`, plansSchema),
+  })
+
+export const usePlan = (insurerId: number, planId: number) =>
+  useQuery({
+    queryKey: ['insurers', insurerId, 'plans', planId],
+    queryFn: () =>
+      request(`/insurers/${insurerId}/plans/${planId}`, insurancePlanSchema),
+  })
+
+export const useCoverages = (insurerId: number, planId: number) =>
+  useQuery({
+    queryKey: ['insurers', insurerId, 'plans', planId, 'coverages'],
+    queryFn: () =>
+      request(
+        `/insurers/${insurerId}/plans/${planId}/coverages`,
+        coveragesSchema,
+      ),
   })
 
 // ['insurers'] also covers every key that starts with it: each insurer and its
@@ -62,5 +82,16 @@ export const useSavePlan = (insurerId: number, planId?: number) =>
             body: draft,
           })
     },
+    onSuccess: useInvalidateInsurers(),
+  })
+
+export const useSaveCoverages = (insurerId: number, planId: number) =>
+  useMutation({
+    mutationFn: (draft: DraftCoverages) =>
+      request(
+        `/insurers/${insurerId}/plans/${planId}/coverages`,
+        coveragesSchema,
+        { method: 'PUT', body: draft },
+      ),
     onSuccess: useInvalidateInsurers(),
   })

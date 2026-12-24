@@ -6,6 +6,7 @@ import { EditAppointmentPage } from './modules/appointments/EditAppointmentPage'
 import { NewAppointmentPage } from './modules/appointments/NewAppointmentPage'
 import { SchedulePage } from './modules/appointments/SchedulePage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
+import { CoveragesPage } from './modules/insurers/CoveragesPage'
 import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
 import { InsurersPage } from './modules/insurers/InsurersPage'
@@ -58,6 +59,10 @@ export const router = createBrowserRouter([
           {
             path: 'obras-sociales/:insurerId/editar',
             element: <EditInsurerPage />,
+          },
+          {
+            path: 'obras-sociales/:insurerId/planes/:planId',
+            element: <CoveragesPage />,
           },
           { path: '*', element: <NotFoundPage /> },
         ],
