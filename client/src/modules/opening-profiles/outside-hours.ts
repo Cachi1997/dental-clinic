@@ -32,7 +32,6 @@ export const findOutsideHours = (
     )
     .map((appointment) => ({
       appointment,
-      date: clinicDate(appointment.startsAt),
       reasons: outsideHoursReasons(profiles, appointment, {
         onlyClinic: practitionerId === null,
       }),

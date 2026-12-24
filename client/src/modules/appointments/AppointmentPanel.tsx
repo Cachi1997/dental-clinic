@@ -29,15 +29,15 @@ const actionLabels: Record<AppointmentStatus, string> = {
 
 type AppointmentPanelProps = {
   appointment: Appointment
-  // Why it is outside the opening hours. Empty when it is not.
-  reasons: string[]
+  // That it is outside the opening hours, or in a blocked time.
+  warnings: string[]
   onClose: () => void
 }
 
 // The details of an appointment, at the side of the schedule.
 export function AppointmentPanel({
   appointment,
-  reasons,
+  warnings,
   onClose,
 }: AppointmentPanelProps) {
   const { id, patient, practitioner, chair, status } = appointment
@@ -113,11 +113,14 @@ export function AppointmentPanel({
           </Detail>
         </dl>
 
-        {reasons.length > 0 && (
-          <p className="rounded-md bg-warning-soft px-4 py-3 text-warning">
-            Fuera de horario. {reasons.join(' ')}
+        {warnings.map((warning) => (
+          <p
+            key={warning}
+            className="rounded-md bg-warning-soft px-4 py-3 text-warning wrap-anywhere"
+          >
+            {warning}
           </p>
-        )}
+        ))}
 
         <div className="flex flex-wrap gap-3">
           {!isCancelled(appointment) && (

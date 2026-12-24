@@ -437,3 +437,79 @@ describe('appointments table', () => {
     ).rejects.toThrow('appointments_ends_after_start_check')
   })
 })
+
+describe('blocked times', () => {
+  const CLINIC_BLOCKED = 'El consultorio tiene bloqueado ese horario'
+  const PRACTITIONER_BLOCKED = 'El profesional tiene bloqueado ese horario'
+
+  // From 10:00 to 12:00.
+  const block = (practitionerId: number | null = null) =>
+    prisma.scheduleBlock.create({
+      data: { practitionerId, startsAt: at('10:00'), endsAt: at('12:00') },
+    })
+
+  it.each([
+    [null, CLINIC_BLOCKED],
+    [1, PRACTITIONER_BLOCKED],
+  ])('reject a new appointment, for practitioner %s', async (id, message) => {
+    await block(id)
+
+    const response = await post()
+
+    expect(response.status).toBe(409)
+    expect(asMessage(response.body)).toBe(message)
+  })
+
+  it('accept the time right before and after', async () => {
+    await block()
+
+    const before = await post({ startsAt: at('09:30'), endsAt: at('10:00') })
+    const after = await post({ startsAt: at('12:00'), endsAt: at('12:30') })
+
+    expect([before.status, after.status]).toEqual([201, 201])
+  })
+
+  it('accept another practitioner', async () => {
+    await block(2)
+
+    expect((await post()).status).toBe(201)
+  })
+
+  it('keep the appointments they already had, and let them be corrected', async () => {
+    const { id } = await createAppointment()
+    await block()
+
+    expect((await put(id, { chairId: 2 })).status).toBe(200)
+    expect((await putStatus(id, 'ATTENDED')).status).toBe(200)
+    expect((await putStatus(id, 'SCHEDULED')).status).toBe(200)
+  })
+
+  it('reject an appointment that moves to them', async () => {
+    const { id } = await createAppointment({
+      startsAt: at('15:00'),
+      endsAt: at('15:30'),
+    })
+    await block()
+
+    expect((await put(id)).status).toBe(409)
+  })
+
+  it('reject one that changes to a blocked practitioner', async () => {
+    const { id } = await createAppointment()
+    await block(2)
+
+    const response = await put(id, { practitionerId: 2 })
+
+    expect(asMessage(response.body)).toBe(PRACTITIONER_BLOCKED)
+  })
+
+  it('reject a cancelled appointment that is scheduled again', async () => {
+    const { id } = await createAppointment()
+    await putStatus(id, 'CANCELLED_BY_PATIENT')
+    await block()
+
+    expect((await putStatus(id, 'SCHEDULED')).status).toBe(409)
+    // The reason of the cancellation can still be corrected.
+    expect((await putStatus(id, 'CANCELLED_BY_OFFICE')).status).toBe(200)
+  })
+})

@@ -29,6 +29,24 @@ export const optionalDate = dateSchema
   .nullish()
   .transform((value) => value ?? null)
 
+// A moment with its time zone: '2026-12-22T10:00:00-03:00'. It always ends up
+// in UTC, so two moments can be compared as text.
+export const momentSchema = (message: string) =>
+  z.iso
+    .datetime({ offset: true, error: message })
+    .transform((value) => new Date(value).toISOString())
+
+// Both days are included, so a single day has the same from and to. Without a
+// final day, the range has no end.
+export const dayRangeSchema = z
+  .object({ from: dateSchema, to: optionalDate })
+  .refine(({ from, to }) => !to || to >= from, {
+    message: 'La fecha final no puede ser anterior a la inicial',
+    path: ['to'],
+  })
+
+export type DayRange = z.infer<typeof dayRangeSchema>
+
 export const optionalId = idSchema.nullish().transform((value) => value ?? null)
 
 export const documentTypes = ['DNI', 'PASSPORT', 'LIBRETA'] as const

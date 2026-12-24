@@ -18,6 +18,9 @@ import { NewPatientPage } from './modules/patients/NewPatientPage'
 import { PatientPage } from './modules/patients/PatientPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
 import { PractitionersPage } from './modules/practitioners/PractitionersPage'
+import { EditScheduleBlockPage } from './modules/schedule-blocks/EditScheduleBlockPage'
+import { NewScheduleBlockPage } from './modules/schedule-blocks/NewScheduleBlockPage'
+import { ScheduleBlocksPage } from './modules/schedule-blocks/ScheduleBlocksPage'
 
 export const router = createBrowserRouter([
   {
@@ -44,6 +47,9 @@ export const router = createBrowserRouter([
           { path: 'horarios', element: <OpeningProfilesPage /> },
           { path: 'horarios/nuevo', element: <NewOpeningProfilePage /> },
           { path: 'horarios/:profileId', element: <EditOpeningProfilePage /> },
+          { path: 'bloqueos', element: <ScheduleBlocksPage /> },
+          { path: 'bloqueos/nuevo', element: <NewScheduleBlockPage /> },
+          { path: 'bloqueos/:blockId', element: <EditScheduleBlockPage /> },
           { path: 'obras-sociales', element: <InsurersPage /> },
           { path: 'obras-sociales/nueva', element: <NewInsurerPage /> },
           { path: 'obras-sociales/:insurerId', element: <InsurerPage /> },

@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express'
 import {
-  appointmentRangeSchema,
+  dayRangeSchema,
   appointmentStatusSchema,
   draftAppointmentSchema,
 } from '@dental-clinic/shared'
@@ -35,6 +35,16 @@ const sendFailure = (res: Response, reason: AppointmentFailure) => {
         .status(409)
         .json({ message: 'El profesional ya tiene un turno en ese horario' })
       return
+    case 'clinic_blocked':
+      res
+        .status(409)
+        .json({ message: 'El consultorio tiene bloqueado ese horario' })
+      return
+    case 'practitioner_blocked':
+      res
+        .status(409)
+        .json({ message: 'El profesional tiene bloqueado ese horario' })
+      return
     case 'patient_not_found':
       res
         .status(400)
@@ -62,7 +72,7 @@ const sendFailure = (res: Response, reason: AppointmentFailure) => {
 // that start on those days, both included. Without `to`, it also returns all the
 // later ones.
 appointmentsRouter.get('/', async (req, res) => {
-  const { data, errors } = parseBody(appointmentRangeSchema, req.query)
+  const { data, errors } = parseBody(dayRangeSchema, req.query)
   if (!data) {
     res.status(400).json({ errors })
     return

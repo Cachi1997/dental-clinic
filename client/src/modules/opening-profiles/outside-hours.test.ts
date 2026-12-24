@@ -65,11 +65,10 @@ it.each([
   expect(found.map((item) => item.appointment.id)).toEqual(ids)
 })
 
-it('gives the day and the reasons', () => {
+it('gives the reasons', () => {
   expect(findOutsideHours(profiles, appointments, GALIANO)).toEqual([
     {
       appointment: appointments[1],
-      date: '2026-12-28',
       reasons: ['Galiano atiende ese día de 09:00 a 13:00.'],
     },
   ])

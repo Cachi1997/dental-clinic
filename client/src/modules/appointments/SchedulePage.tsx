@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import {
   addDays,
   dateSchema,
+  isBlockedBy,
   openingProfileOn,
   today,
 } from '@dental-clinic/shared'
@@ -11,6 +12,8 @@ import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
 import { useOpeningProfiles } from '../opening-profiles/opening-profiles.queries'
 import { outsideHoursReasons } from '../opening-profiles/outside-hours'
+import { describeBlock } from '../schedule-blocks/schedule-blocks.format'
+import { useDayBlocks } from '../schedule-blocks/schedule-blocks.queries'
 import { formatDay } from './appointments.format'
 import { useDayAppointments } from './appointments.queries'
 import { AppointmentPanel } from './AppointmentPanel'
@@ -88,28 +91,57 @@ function Day({ date, selectedId, onClose }: DayProps) {
   const chairs = useChairs()
   const openingProfiles = useOpeningProfiles()
   const appointments = useDayAppointments(date)
+  const blocks = useDayBlocks(date)
 
-  if (chairs.data && openingProfiles.data && appointments.data) {
+  if (chairs.data && openingProfiles.data && appointments.data && blocks.data) {
     const profile = openingProfileOn(openingProfiles.data, date)
     const selected = appointments.data.find(
       ({ id }) => String(id) === selectedId,
     )
+    const reasons = selected
+      ? outsideHoursReasons(openingProfiles.data, selected)
+      : []
     return chairs.data.length > 0 ? (
       <>
         {profile && !profile.isDefault && (
           <p className="mb-3 text-sm text-muted">Horario: {profile.name}</p>
+        )}
+        {blocks.data.length > 0 && (
+          <section
+            aria-labelledby="blocks-title"
+            className="mb-4 rounded-md border border-line bg-surface px-4 py-3"
+          >
+            <h2 id="blocks-title" className="font-medium">
+              Bloqueos de este día
+            </h2>
+            <ul>
+              {blocks.data.map((block) => (
+                <li key={block.id} className="wrap-anywhere">
+                  {describeBlock(block)}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <DaySchedule
           date={date}
           openingProfiles={openingProfiles.data}
           chairs={chairs.data}
           appointments={appointments.data}
+          blocks={blocks.data}
         />
         {selected && (
           <AppointmentPanel
             key={selected.id}
             appointment={selected}
-            reasons={outsideHoursReasons(openingProfiles.data, selected)}
+            warnings={[
+              ...blocks.data
+                .filter((block) => isBlockedBy(block, selected))
+                .map((block) => `Horario bloqueado: ${describeBlock(block)}.`),
+              ...(reasons.length > 0
+                ? [`Fuera de horario. ${reasons.join(' ')}`]
+                : []),
+            ]}
             onClose={onClose}
           />
         )}
@@ -125,7 +157,7 @@ function Day({ date, selectedId, onClose }: DayProps) {
     )
   }
 
-  const failed = [chairs, openingProfiles, appointments].find(
+  const failed = [chairs, openingProfiles, appointments, blocks].find(
     ({ error }) => error,
   )
   return failed?.error ? (

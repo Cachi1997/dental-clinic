@@ -2,15 +2,18 @@ import {
   dayEnd,
   dayStart,
   type Appointment,
-  type AppointmentRange,
   type AppointmentStatus,
+  type DayRange,
   type DraftAppointment,
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
 import { isExclusionViolation } from '../../lib/prisma-errors'
+import { findBlockOwner } from '../schedule-blocks/schedule-blocks.service'
 
 type Overlap = 'chair_busy' | 'practitioner_busy'
+
+type Blocked = 'clinic_blocked' | 'practitioner_blocked'
 
 type ReferenceProblem =
   | 'patient_not_found'
@@ -18,7 +21,8 @@ type ReferenceProblem =
   | 'practitioner_inactive'
   | 'chair_not_found'
 
-export type AppointmentFailure = 'not_found' | Overlap | ReferenceProblem
+export type AppointmentFailure =
+  'not_found' | Overlap | Blocked | ReferenceProblem
 
 export type SaveAppointmentResult =
   | { ok: true; appointment: Appointment }
@@ -31,6 +35,9 @@ const withDetails = {
   practitioner: { select: { id: true, firstName: true, lastName: true } },
   chair: { select: { id: true, number: true } },
 } satisfies Prisma.AppointmentInclude
+
+const isCancelled = (status: AppointmentStatus) =>
+  status === 'CANCELLED_BY_PATIENT' || status === 'CANCELLED_BY_OFFICE'
 
 type AppointmentRow = Prisma.AppointmentGetPayload<{
   include: typeof withDetails
@@ -76,6 +83,15 @@ const checkReferences = async (
   return null
 }
 
+// A block can be saved right after this check. That is fine: it is the same as
+// blocking a time that already has appointments, and the reception sees them.
+const checkBlocks = async (
+  slot: Parameters<typeof findBlockOwner>[0],
+): Promise<Blocked | null> => {
+  const owner = await findBlockOwner(slot)
+  return owner && `${owner}_blocked`
+}
+
 // Overlaps are not looked up before writing: only the database can reject two
 // requests that arrive at the same time.
 const save = async (
@@ -97,7 +113,7 @@ const save = async (
 export const listAppointments = async ({
   from,
   to,
-}: AppointmentRange): Promise<Appointment[]> => {
+}: DayRange): Promise<Appointment[]> => {
   const rows = await prisma.appointment.findMany({
     where: {
       startsAt: { gte: dayStart(from), ...(to && { lt: dayEnd(to) }) },
@@ -121,7 +137,7 @@ export const findAppointment = async (
 export const createAppointment = async (
   draft: DraftAppointment,
 ): Promise<SaveAppointmentResult> => {
-  const problem = await checkReferences(draft)
+  const problem = (await checkReferences(draft)) ?? (await checkBlocks(draft))
   if (problem) return { ok: false, reason: problem }
 
   return save(() =>
@@ -135,11 +151,20 @@ export const updateAppointment = async (
 ): Promise<SaveAppointmentResult> => {
   const current = await prisma.appointment.findUnique({
     where: { id },
-    select: { practitionerId: true },
+    select: { practitionerId: true, startsAt: true, endsAt: true },
   })
   if (!current) return { ok: false, reason: 'not_found' }
 
-  const problem = await checkReferences(draft, current.practitionerId)
+  // One that was there before the block can still be corrected without moving
+  // it. A new time or practitioner has to be free.
+  const moves =
+    draft.practitionerId !== current.practitionerId ||
+    draft.startsAt !== current.startsAt.toISOString() ||
+    draft.endsAt !== current.endsAt.toISOString()
+
+  const problem =
+    (await checkReferences(draft, current.practitionerId)) ??
+    (moves ? await checkBlocks(draft) : null)
   if (problem) return { ok: false, reason: problem }
 
   return save(() =>
@@ -151,13 +176,19 @@ export const updateAppointment = async (
   )
 }
 
-// A cancelled appointment frees its time. If it is scheduled again and the time
-// was taken, the database rejects it like any other overlap.
+// A cancelled appointment frees its time. Using it again is like a new one: the
+// time cannot be blocked, and the database rejects it if it overlaps another.
 export const updateAppointmentStatus = async (
   id: number,
   status: AppointmentStatus,
 ): Promise<SaveAppointmentResult> => {
-  if (!(await findAppointment(id))) return { ok: false, reason: 'not_found' }
+  const current = await prisma.appointment.findUnique({ where: { id } })
+  if (!current) return { ok: false, reason: 'not_found' }
+
+  if (isCancelled(current.status) && !isCancelled(status)) {
+    const problem = await checkBlocks(current)
+    if (problem) return { ok: false, reason: problem }
+  }
 
   return save(() =>
     prisma.appointment.update({

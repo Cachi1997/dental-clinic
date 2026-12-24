@@ -94,6 +94,7 @@ model Practitioner {
 
   appointments    Appointment[]
   openingProfiles OpeningProfile[]
+  scheduleBlocks  ScheduleBlock[]
 
   @@unique([documentType, documentNumber])
   @@map("practitioners")
@@ -133,6 +134,23 @@ model Appointment {
   @@index([patientId])
   @@index([startsAt])
   @@map("appointments")
+}
+
+// Time when no appointments are given. Without a practitioner it is for the whole
+// clinic. The migration adds that ends_at is after starts_at.
+model ScheduleBlock {
+  id             Int      @id @default(autoincrement())
+  practitionerId Int?     @map("practitioner_id")
+  startsAt       DateTime @map("starts_at") @db.Timestamptz
+  endsAt         DateTime @map("ends_at") @db.Timestamptz
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  practitioner Practitioner? @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+
+  @@index([endsAt])
+  @@map("schedule_blocks")
 }
 
 // A week of opening hours with a name. The default one is used every week,

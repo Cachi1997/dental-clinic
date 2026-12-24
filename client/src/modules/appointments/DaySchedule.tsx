@@ -3,10 +3,12 @@ import {
   APPOINTMENT_STEP_MINUTES,
   clinicTime,
   formatMinutes,
+  isBlockedBy,
   type Appointment,
   type AppointmentStatus,
   type Chair,
   type OpeningProfile,
+  type ScheduleBlock,
 } from '@dental-clinic/shared'
 import {
   isOpenDuring,
@@ -14,6 +16,7 @@ import {
   type MinuteRange,
 } from '../opening-profiles/open-ranges'
 import { outsideHoursReasons } from '../opening-profiles/outside-hours'
+import { blockedMinutes } from '../schedule-blocks/schedule-blocks.format'
 import {
   formatTimeRange,
   isCancelled,
@@ -35,6 +38,8 @@ type DayScheduleProps = {
   openingProfiles: OpeningProfile[]
   chairs: Chair[]
   appointments: Appointment[]
+  // The ones that take some time of that day.
+  blocks: ScheduleBlock[]
 }
 
 // One column per chair, with each appointment placed and sized by its time.
@@ -43,6 +48,7 @@ export function DaySchedule({
   openingProfiles,
   chairs,
   appointments,
+  blocks,
 }: DayScheduleProps) {
   const open = openRangesOn(openingProfiles, date)
   // Cancelled appointments free their time, so another one can take their place
@@ -88,6 +94,7 @@ export function DaySchedule({
                 appointments={active.filter(
                   (item) => item.chair.id === chair.id,
                 )}
+                blocks={blocks}
                 visible={visible}
                 height={height}
               />
@@ -150,10 +157,16 @@ function ChairColumn({
   open,
   chair,
   appointments,
+  blocks,
   visible,
   height,
 }: ChairColumnProps) {
   const titleId = `chair-${chair.id}`
+  // The columns are chairs, so the time of a single practitioner is still free
+  // for the others.
+  const closed = blocks
+    .filter(({ practitioner }) => practitioner === null)
+    .map((block) => blockedMinutes(block, date))
 
   return (
     <section
@@ -167,9 +180,26 @@ function ChairColumn({
         Sillón {chair.number}
       </h2>
       <div className="relative" style={{ height }}>
+        {slotsIn(visible).map((slot) => {
+          const range = { start: slot, end: slot + APPOINTMENT_STEP_MINUTES }
+          return (
+            closed.some(({ start, end }) => start <= slot && slot < end) && (
+              <div
+                key={slot}
+                className="absolute inset-x-0 bg-line/70 px-2 text-sm leading-7 text-muted"
+                style={place(range, visible)}
+              >
+                {slot % 60 === 0 && 'Bloqueado'}
+              </div>
+            )
+          )
+        })}
         {/* A shortcut for the mouse. The "Dar turno" button does the same, so
             the keyboard does not have to go through every slot. */}
-        {freeSlots(visible, appointments.map(toMinuteRange)).map((slot) => {
+        {freeSlots(visible, [
+          ...closed,
+          ...appointments.map(toMinuteRange),
+        ]).map((slot) => {
           const time = formatMinutes(slot)
           const range = { start: slot, end: slot + APPOINTMENT_STEP_MINUTES }
           return (
@@ -198,8 +228,12 @@ function ChairColumn({
               key={appointment.id}
               date={date}
               appointment={appointment}
-              isOutside={
-                outsideHoursReasons(openingProfiles, appointment).length > 0
+              mark={
+                blocks.some((block) => isBlockedBy(block, appointment))
+                  ? 'Horario bloqueado'
+                  : outsideHoursReasons(openingProfiles, appointment).length > 0
+                    ? 'Fuera de horario'
+                    : null
               }
               visible={visible}
             />
@@ -219,13 +253,13 @@ const blockStyles: Partial<Record<AppointmentStatus, string>> = {
 function AppointmentBlock({
   date,
   appointment,
-  isOutside,
+  mark,
   visible,
 }: {
   date: string
   appointment: Appointment
-  // Outside the hours of the clinic, or of the practitioner.
-  isOutside: boolean
+  // What is wrong with its time, if anything.
+  mark: string | null
   visible: MinuteRange[]
 }) {
   const { patient, practitioner, status } = appointment
@@ -249,9 +283,7 @@ function AppointmentBlock({
     >
       <Link
         to={scheduleUrl(date, appointment.id)}
-        title={[name, isOutside && 'Fuera de horario', details]
-          .filter(Boolean)
-          .join(' · ')}
+        title={[name, mark, details].filter(Boolean).join(' · ')}
         className={`h-full overflow-hidden rounded-sm border-l-4 px-2 text-sm hover:brightness-95 ${
           // Everything goes in one line when there is no room for two.
           duration < 30 ? 'flex items-center gap-2' : 'block py-1 leading-5'
@@ -260,11 +292,7 @@ function AppointmentBlock({
         {/* In one line, the name takes the room it needs before the details. */}
         <p className="max-w-full shrink-0 truncate font-medium">{name}</p>
         <p className={`text-muted ${duration < 45 ? 'truncate' : ''}`}>
-          {isOutside && (
-            <span className="font-medium text-warning">
-              Fuera de horario ·{' '}
-            </span>
-          )}
+          {mark && <span className="font-medium text-warning">{mark} · </span>}
           {details}
         </p>
       </Link>
