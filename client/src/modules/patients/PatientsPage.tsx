@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { primaryButton } from '../../components/button-styles'
+import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useSearchText } from '../../lib/use-search-text'
@@ -17,9 +17,14 @@ export function PatientsPage() {
       <PageHeader
         title="Pacientes"
         actions={
-          <Link to="/pacientes/nuevo" className={primaryButton}>
-            Nuevo paciente
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/pacientes/nuevo" className={primaryButton}>
+              Nuevo paciente
+            </Link>
+            <Link to="/pacientes/ausencias" className={secondaryButton}>
+              Quiénes faltan seguido
+            </Link>
+          </div>
         }
       />
 

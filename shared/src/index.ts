@@ -1,3 +1,4 @@
+export * from './absences'
 export * from './appointments'
 export * from './audit-logs'
 export * from './chairs'

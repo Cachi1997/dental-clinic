@@ -1,7 +1,9 @@
 import { Router, type Response } from 'express'
-import { draftPatientSchema } from '@dental-clinic/shared'
+import { z } from 'zod'
+import { dateSchema, draftPatientSchema } from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
 import { findPatientCoverages } from '../insurance-plans/coverages.service'
+import { listFrequentAbsences } from './absences.service'
 import {
   createPatient,
   findPatient,
@@ -13,6 +15,8 @@ import {
 export const patientsRouter = Router()
 
 const NOT_FOUND = { message: 'Paciente no encontrado' }
+
+const absencesQuerySchema = z.object({ from: dateSchema })
 
 type Failure = Exclude<CreatePatientResult, { ok: true }>['reason']
 
@@ -46,6 +50,17 @@ patientsRouter.get('/', async (req, res) => {
   const search =
     typeof req.query.search === 'string' ? req.query.search : undefined
   res.json(await listPatients(search))
+})
+
+// GET /api/patients/absences?from=2026-01-01 returns the patients who miss their
+// appointments often since that day. It has to come before /:id.
+patientsRouter.get('/absences', async (req, res) => {
+  const { data, errors } = parseBody(absencesQuerySchema, req.query)
+  if (!data) {
+    res.status(400).json({ errors })
+    return
+  }
+  res.json(await listFrequentAbsences(data.from))
 })
 
 patientsRouter.get('/:id', async (req, res) => {

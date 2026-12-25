@@ -18,6 +18,7 @@ import { EditOpeningProfilePage } from './modules/opening-profiles/EditOpeningPr
 import { NewOpeningProfilePage } from './modules/opening-profiles/NewOpeningProfilePage'
 import { OpeningProfilesPage } from './modules/opening-profiles/OpeningProfilesPage'
 import { SingleVisitPage } from './modules/payments/SingleVisitPage'
+import { AbsencesPage } from './modules/patients/AbsencesPage'
 import { EditPatientPage } from './modules/patients/EditPatientPage'
 import { NewPatientPage } from './modules/patients/NewPatientPage'
 import { PatientPage } from './modules/patients/PatientPage'
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
           },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
+          { path: 'pacientes/ausencias', element: <AbsencesPage /> },
           { path: 'pacientes/:patientId', element: <PatientPage /> },
           { path: 'cambios', element: <AuditLogsPage /> },
           { path: 'pacientes/:patientId/editar', element: <EditPatientPage /> },

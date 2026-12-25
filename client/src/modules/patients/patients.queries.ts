@@ -4,10 +4,15 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { patientSchema, type DraftPatient } from '@dental-clinic/shared'
+import {
+  patientAbsencesSchema,
+  patientSchema,
+  type DraftPatient,
+} from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
 const patientsSchema = patientSchema.array()
+const absencesSchema = patientAbsencesSchema.array()
 
 export const usePatients = (search: string, { enabled = true } = {}) =>
   useQuery({
@@ -26,6 +31,19 @@ export const usePatient = (id: number, { enabled = true } = {}) =>
     enabled,
     queryKey: ['patients', id],
     queryFn: () => request(`/patients/${id}`, patientSchema),
+  })
+
+// The ones who miss often since a day. The key starts with the appointments,
+// because it changes with them.
+export const useFrequentAbsences = (from: string) =>
+  useQuery({
+    queryKey: ['appointments', 'absences', { from }],
+    queryFn: () =>
+      request(
+        `/patients/absences?${new URLSearchParams({ from })}`,
+        absencesSchema,
+      ),
+    placeholderData: keepPreviousData,
   })
 
 // Without an id it creates the patient; with one it updates it.
