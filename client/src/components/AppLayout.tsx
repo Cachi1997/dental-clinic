@@ -1,4 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
+import type { User } from '@dental-clinic/shared'
+import { useLogout } from '../modules/auth/auth.queries'
+import { RequireSession } from '../modules/auth/RequireSession'
 
 const links = [
   { to: '/agenda', label: 'Agenda' },
@@ -12,8 +15,18 @@ const links = [
   { to: '/obras-sociales', label: 'Obras sociales' },
 ]
 
-// The menu is a bar at the top on small screens and a sidebar from md up.
+// The API also rejects the others: hiding the link is not what protects it.
+const practitionerLinks = [{ to: '/usuarios', label: 'Usuarios' }]
+
 export function AppLayout() {
+  return <RequireSession>{(user) => <Layout user={user} />}</RequireSession>
+}
+
+// The menu is a bar at the top on small screens and a sidebar from md up.
+function Layout({ user }: { user: User }) {
+  const items =
+    user.role === 'PRACTITIONER' ? [...links, ...practitionerLinks] : links
+
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr] print:block">
       <a
@@ -32,7 +45,7 @@ export function AppLayout() {
 
           <nav aria-label="Principal" className="mt-3 md:mt-8">
             <ul className="flex flex-wrap gap-1 md:flex-col">
-              {links.map(({ to, label }) => (
+              {items.map(({ to, label }) => (
                 <li key={to}>
                   <NavLink
                     to={to}
@@ -50,6 +63,7 @@ export function AppLayout() {
               ))}
             </ul>
           </nav>
+          <UserMenu user={user} />
         </div>
       </header>
 
@@ -58,6 +72,29 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+    </div>
+  )
+}
+
+function UserMenu({ user }: { user: User }) {
+  const { mutate: logout, isPending } = useLogout()
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-3 text-sm md:mt-6 md:flex-col md:items-start md:px-3">
+      <p className="wrap-anywhere">
+        {user.firstName} {user.lastName}
+      </p>
+      <NavLink to="/contrasena" className="text-brand hover:underline">
+        Cambiar contraseña
+      </NavLink>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => logout()}
+        className="cursor-pointer text-brand hover:underline"
+      >
+        Salir
+      </button>
     </div>
   )
 }

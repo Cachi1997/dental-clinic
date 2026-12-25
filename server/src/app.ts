@@ -2,6 +2,11 @@ import express, { type ErrorRequestHandler } from 'express'
 import cors from 'cors'
 import { prisma } from './prisma'
 import { appointmentsRouter } from './modules/appointments/appointments.routes'
+import {
+  requirePractitioner,
+  requireUser,
+} from './modules/auth/auth.middleware'
+import { authRouter } from './modules/auth/auth.routes'
 import { chairsRouter } from './modules/chairs/chairs.routes'
 import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
@@ -12,12 +17,29 @@ import { practitionersRouter } from './modules/practitioners/practitioners.route
 import { proceduresRouter } from './modules/procedures/procedures.routes'
 import { scheduleBlocksRouter } from './modules/schedule-blocks/schedule-blocks.routes'
 import { treatmentPlansRouter } from './modules/treatment-plans/treatment-plans.routes'
+import { usersRouter } from './modules/users/users.routes'
 
 export const app = express()
 
 app.use(cors())
 app.use(express.json())
 
+app.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    res.json({ status: 'ok', database: 'ok' })
+  } catch (error) {
+    console.error(error)
+    res.status(503).json({ status: 'error', database: 'unreachable' })
+  }
+})
+
+app.use('/api/auth', authRouter)
+
+// Every route after this one needs a user.
+app.use('/api', requireUser)
+
+app.use('/api/users', requirePractitioner, usersRouter)
 app.use('/api/insurers', insurersRouter)
 app.use('/api/insurers/:insurerId/plans', plansRouter)
 app.use('/api/patients', patientsRouter)
@@ -29,16 +51,6 @@ app.use('/api/procedures', proceduresRouter)
 app.use('/api/schedule-blocks', scheduleBlocksRouter)
 app.use('/api/treatment-plans', treatmentPlansRouter)
 app.use('/api/treatment-plans/:treatmentPlanId/payments', paymentsRouter)
-
-app.get('/api/health', async (_req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`
-    res.json({ status: 'ok', database: 'ok' })
-  } catch (error) {
-    console.error(error)
-    res.status(503).json({ status: 'error', database: 'unreachable' })
-  }
-})
 
 // Must come after every route: only unmatched requests reach it.
 app.use((_req, res) => {

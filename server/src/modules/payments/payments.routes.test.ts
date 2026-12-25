@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import request from 'supertest'
 import {
   addDays,
   planBalance,
@@ -8,6 +7,7 @@ import {
 } from '@dental-clinic/shared'
 import { app } from '../../app'
 import { prisma } from '../../prisma'
+import { request } from '../../test/request'
 
 const URL = '/api/treatment-plans'
 

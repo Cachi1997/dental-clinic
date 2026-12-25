@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import request from 'supertest'
 import { z } from 'zod'
 import { insurerSchema, type DraftInsurer } from '@dental-clinic/shared'
 import { app } from '../../app'
+import { request } from '../../test/request'
 
 const draft: DraftInsurer = {
   name: 'OSDE',

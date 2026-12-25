@@ -57,7 +57,15 @@ export const updatePractitioner = async (
   if (!(await findPractitioner(id))) return { ok: false, reason: 'not_found' }
 
   try {
-    const row = await prisma.practitioner.update({ where: { id }, data: draft })
+    const { firstName, lastName } = draft
+    const [row] = await prisma.$transaction([
+      prisma.practitioner.update({ where: { id }, data: draft }),
+      // Their user keeps a copy of the name.
+      prisma.user.updateMany({
+        where: { practitionerId: id },
+        data: { firstName, lastName },
+      }),
+    ])
     return { ok: true, practitioner: toPractitioner(row) }
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, reason: 'document_taken' }

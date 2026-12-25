@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import request from 'supertest'
 import { z } from 'zod'
 import {
   practitionerSchema,
   type DraftPractitioner,
 } from '@dental-clinic/shared'
 import { app } from '../../app'
+import { request } from '../../test/request'
 
 const URL = '/api/practitioners'
 

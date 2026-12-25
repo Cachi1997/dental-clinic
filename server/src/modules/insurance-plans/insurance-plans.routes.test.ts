@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import request from 'supertest'
 import { z } from 'zod'
 import {
   insurancePlanSchema,
@@ -7,6 +6,7 @@ import {
   type DraftInsurancePlan,
 } from '@dental-clinic/shared'
 import { app } from '../../app'
+import { request } from '../../test/request'
 
 const draft: DraftInsurancePlan = {
   code: '310',

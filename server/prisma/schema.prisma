@@ -45,6 +45,13 @@ enum PaymentMethod {
   @@map("payment_method")
 }
 
+enum Role {
+  PRACTITIONER
+  RECEPTIONIST
+
+  @@map("role")
+}
+
 model Patient {
   id              Int          @id @default(autoincrement())
   firstName       String       @map("first_name")
@@ -136,6 +143,7 @@ model Practitioner {
   openingProfiles OpeningProfile[]
   scheduleBlocks  ScheduleBlock[]
   treatmentPlans  TreatmentPlan[]
+  user            User?
 
   @@unique([documentType, documentNumber])
   @@map("practitioners")
@@ -325,4 +333,35 @@ model Payment {
 
   @@index([treatmentPlanId])
   @@map("payments")
+}
+
+// Who can use the system. The migration adds that practitioners, and only them,
+// have practitionerId. Their name is a copy of the one of the practitioner.
+model User {
+  id             Int      @id @default(autoincrement())
+  username       String   @unique
+  passwordHash   String   @map("password_hash")
+  role           Role
+  isActive       Boolean  @default(true) @map("is_active")
+  firstName      String   @map("first_name")
+  lastName       String   @map("last_name")
+  practitionerId Int?     @unique @map("practitioner_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  practitioner Practitioner? @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  sessions     Session[]
+
+  @@map("users")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
 }

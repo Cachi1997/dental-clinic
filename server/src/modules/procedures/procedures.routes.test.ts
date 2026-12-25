@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import request from 'supertest'
 import { z } from 'zod'
 import { procedureSchema } from '@dental-clinic/shared'
 import { app } from '../../app'
 import { prisma } from '../../prisma'
+import { request } from '../../test/request'
 
 const URL = '/api/procedures'
 

@@ -91,6 +91,10 @@ clinical notes, treatment plans and payments.
    development the client sends every `/api` request through the Vite proxy, so it never
    needs the API URL.
 
+   The first time, the page asks to create the first user, who is a practitioner and
+   creates the others. Practitioners can see everything; receptionists cannot see the
+   clinical notes or the users.
+
 ## Scripts
 
 | Command                | Description                             |

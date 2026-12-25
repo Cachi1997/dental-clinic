@@ -5,6 +5,7 @@ import { NotFoundPage } from './components/NotFoundPage'
 import { EditAppointmentPage } from './modules/appointments/EditAppointmentPage'
 import { NewAppointmentPage } from './modules/appointments/NewAppointmentPage'
 import { SchedulePage } from './modules/appointments/SchedulePage'
+import { ChangePasswordPage } from './modules/auth/ChangePasswordPage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
 import { CoveragesPage } from './modules/insurers/CoveragesPage'
 import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
@@ -28,6 +29,7 @@ import { EditTreatmentPlanPage } from './modules/treatment-plans/EditTreatmentPl
 import { NewTreatmentPlanPage } from './modules/treatment-plans/NewTreatmentPlanPage'
 import { TreatmentPlanPage } from './modules/treatment-plans/TreatmentPlanPage'
 import { TreatmentPlansPage } from './modules/treatment-plans/TreatmentPlansPage'
+import { UsersPage } from './modules/users/UsersPage'
 
 export const router = createBrowserRouter([
   {
@@ -80,6 +82,8 @@ export const router = createBrowserRouter([
             path: 'obras-sociales/:insurerId/planes/:planId',
             element: <CoveragesPage />,
           },
+          { path: 'usuarios', element: <UsersPage /> },
+          { path: 'contrasena', element: <ChangePasswordPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

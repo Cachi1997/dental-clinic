@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import request from 'supertest'
 import { coverageSchema } from '@dental-clinic/shared'
 import { app } from '../../app'
 import { prisma } from '../../prisma'
+import { request } from '../../test/request'
 
 const URL = '/api/insurers/1/plans/1/coverages'
 
