@@ -138,22 +138,38 @@ export const updateOpeningProfile = async (
     return { ok: false, reason: 'default_with_dates' }
   }
 
-  return save(async () => {
-    const [, , , row] = await prisma.$transaction([
+  return save(() =>
+    prisma.$transaction(async (tx) => {
       // Goes first because it locks the row: two updates of the same profile
       // wait for each other, so their ranges cannot end up mixed.
-      prisma.openingProfile.update({ where: { id }, data: toData(draft) }),
-      prisma.openingRange.deleteMany({ where: { profileId: id } }),
-      prisma.openingRange.createMany({
-        data: toRanges(draft).map((range) => ({ ...range, profileId: id })),
-      }),
-      prisma.openingProfile.findUniqueOrThrow({
+      await tx.openingProfile.update({ where: { id }, data: toData(draft) })
+
+      // Only what changes, to keep the history of changes clear. The old ones
+      // go first: a new one can overlap them.
+      const ranges = toRanges(draft)
+      await tx.openingRange.deleteMany({
+        where: { profileId: id, NOT: { OR: ranges } },
+      })
+      const kept = await tx.openingRange.findMany({ where: { profileId: id } })
+      await tx.openingRange.createMany({
+        data: ranges
+          .filter(
+            (range) =>
+              !kept.some(
+                (item) =>
+                  item.weekday === range.weekday &&
+                  item.startMinute === range.startMinute &&
+                  item.endMinute === range.endMinute,
+              ),
+          )
+          .map((range) => ({ ...range, profileId: id })),
+      })
+      return tx.openingProfile.findUniqueOrThrow({
         where: { id },
         include: withRanges,
-      }),
-    ])
-    return row
-  })
+      })
+    }),
+  )
 }
 
 // A practitioner can stop having a default, and goes back to the hours of the

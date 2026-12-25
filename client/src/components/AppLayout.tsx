@@ -16,7 +16,10 @@ const links = [
 ]
 
 // The API also rejects the others: hiding the link is not what protects it.
-const practitionerLinks = [{ to: '/usuarios', label: 'Usuarios' }]
+const practitionerLinks = [
+  { to: '/usuarios', label: 'Usuarios' },
+  { to: '/cambios', label: 'Historial de cambios' },
+]
 
 export function AppLayout() {
   return <RequireSession>{(user) => <Layout user={user} />}</RequireSession>

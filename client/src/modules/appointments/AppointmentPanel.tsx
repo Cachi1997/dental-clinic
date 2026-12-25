@@ -7,6 +7,7 @@ import {
   type AppointmentStatus,
 } from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { AuditLink } from '../audit-logs/AuditLink'
 import { formatPhone } from '../patients/patients.format'
 import {
   formatDay,
@@ -144,6 +145,7 @@ export function AppointmentPanel({
               Mover o editar
             </Link>
           )}
+          <AuditLink table="appointments" recordId={id} />
           <Link to={`/pacientes/${patient.id}`} className={secondaryButton}>
             Ver paciente
           </Link>

@@ -1,5 +1,6 @@
 import type { Request, RequestHandler, Response } from 'express'
 import type { User } from '@dental-clinic/shared'
+import { runAsUser } from '../../lib/current-user'
 import { findSessionUser } from './sessions'
 
 export const SESSION_COOKIE = 'session'
@@ -18,7 +19,7 @@ export const requireUser: RequestHandler = async (req, res, next) => {
     return
   }
   res.locals.user = user
-  next()
+  runAsUser(user.id, next)
 }
 
 // Who is making the request. Only for routes that go after requireUser.

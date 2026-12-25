@@ -10,6 +10,7 @@ import { Letterhead } from '../../components/Letterhead'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
+import { AuditLink } from '../audit-logs/AuditLink'
 import { PaymentsSection } from '../payments/PaymentsSection'
 import { PlanItemsTable } from './PlanItemsTable'
 import { statusLabels, toPlanLine } from './treatment-plans.format'
@@ -47,6 +48,7 @@ export function TreatmentPlanPage() {
               >
                 Imprimir
               </button>
+              <AuditLink table="treatment_plans" recordId={plan.id} />
             </div>
           )
         }

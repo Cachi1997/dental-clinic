@@ -1,4 +1,5 @@
 export * from './appointments'
+export * from './audit-logs'
 export * from './chairs'
 export * from './clinic-time'
 export * from './clinical-notes'

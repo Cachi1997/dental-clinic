@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from 'express'
 import cors from 'cors'
 import { prisma } from './prisma'
 import { appointmentsRouter } from './modules/appointments/appointments.routes'
+import { auditLogsRouter } from './modules/audit-logs/audit-logs.routes'
 import {
   requirePractitioner,
   requireUser,
@@ -40,6 +41,7 @@ app.use('/api/auth', authRouter)
 // Every route after this one needs a user.
 app.use('/api', requireUser)
 
+app.use('/api/audit-logs', requirePractitioner, auditLogsRouter)
 app.use('/api/users', requirePractitioner, usersRouter)
 app.use('/api/insurers', insurersRouter)
 app.use('/api/insurers/:insurerId/plans', plansRouter)

@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { formatDocument } from '../../lib/format-document'
+import { AuditLink } from '../audit-logs/AuditLink'
 import { useSession } from '../auth/auth.queries'
 import { PatientDebt } from '../payments/PatientDebt'
 import { TreatmentPlanList } from '../treatment-plans/TreatmentPlanList'
@@ -52,6 +53,7 @@ export function PatientPage() {
             <Link to="editar" className={secondaryButton}>
               Editar
             </Link>
+            <AuditLink table="patients" recordId={patient.id} />
           </div>
         }
       />

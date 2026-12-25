@@ -52,7 +52,24 @@ export const saveCoverages = async (
   // coverages halfway.
   await prisma.insurancePlan.update({
     where: { id: planId },
-    data: { coverages: { deleteMany: {}, create: coverages } },
+    data: {
+      coverages: {
+        deleteMany: {
+          procedureId: { notIn: coverages.map((item) => item.procedureId) },
+        },
+        // Not deleting the ones that stay keeps the history of changes clear.
+        upsert: coverages.map((coverage) => ({
+          where: {
+            insurancePlanId_procedureId: {
+              insurancePlanId: planId,
+              procedureId: coverage.procedureId,
+            },
+          },
+          create: coverage,
+          update: coverage,
+        })),
+      },
+    },
   })
   return { ok: true, coverages: await readCoverages(planId) }
 }

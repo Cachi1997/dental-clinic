@@ -16,9 +16,10 @@ clinical notes, treatment plans and payments.
 > keep the prices and the insurance coverage of the day when they were made, can be
 > corrected while they are pending, and are printed with the letterhead of the
 > clinic (`client/src/lib/clinic.ts`). The patient pays an approved plan in
-> parts, and the balance is always up to date. A single visit is
-> charged in one step. Practitioners write the clinical notes of each
-> patient, which are never changed: a correction is another note, with its reason.
+> parts, and the balance is always up to date. A single visit is charged in one
+> step. Practitioners write the clinical notes of each patient, which are never
+> changed: a correction is another note, with its reason. Every other change is
+> stored in `audit_logs` by the triggers of the database, with who made it.
 
 ## Tech stack
 

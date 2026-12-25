@@ -45,6 +45,14 @@ enum PaymentMethod {
   @@map("payment_method")
 }
 
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+
+  @@map("audit_action")
+}
+
 enum Dentition {
   PERMANENT
   PRIMARY
@@ -361,6 +369,7 @@ model User {
 
   practitioner Practitioner? @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
   sessions     Session[]
+  auditLogs    AuditLog[]
 
   @@map("users")
 }
@@ -412,4 +421,22 @@ model ClinicalNote {
   @@index([patientId])
   @@index([treatmentPlanItemId])
   @@map("clinical_notes")
+}
+
+// Every change of the other tables. The triggers that the migration adds write
+// it, and another one rejects any change to it.
+model AuditLog {
+  id         Int         @id @default(autoincrement())
+  occurredAt DateTime    @default(now()) @map("occurred_at") @db.Timestamptz
+  userId     Int?        @map("user_id")
+  tableName  String      @map("table_name")
+  recordId   Int         @map("record_id")
+  action     AuditAction
+  oldData    Json?       @map("old_data")
+  newData    Json?       @map("new_data")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([tableName, recordId])
+  @@map("audit_logs")
 }

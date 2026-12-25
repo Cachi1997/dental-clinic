@@ -200,7 +200,25 @@ export const updateAppointment = async (
   return save(() =>
     prisma.appointment.update({
       where: { id },
-      data: { ...data, procedures: { deleteMany: {}, create: procedures } },
+      data: {
+        ...data,
+        procedures: {
+          deleteMany: {
+            procedureId: { notIn: procedures.map((item) => item.procedureId) },
+          },
+          // Not deleting the ones that stay keeps the history of changes clear.
+          upsert: procedures.map((item) => ({
+            where: {
+              appointmentId_procedureId: {
+                appointmentId: id,
+                procedureId: item.procedureId,
+              },
+            },
+            create: item,
+            update: item,
+          })),
+        },
+      },
       include: withDetails,
     }),
   )
