@@ -104,10 +104,44 @@ const getMonth = async (month = '2026-02') => {
 }
 
 describe('GET /api/reports/monthly', () => {
+  it('has apart what the insurers paid in the month', async () => {
+    await createPlan({
+      items: [
+        { performedOn: '2026-01-05', percentage: 50 },
+        { performedOn: '2026-01-05', percentage: 50 },
+      ],
+    })
+    const pay = (paidOn: string, amounts: number[], isVoided = false) =>
+      prisma.insurerPayment.create({
+        data: {
+          insurerId: 1,
+          paidOn: day(paidOn),
+          voidedOn: isVoided ? day(paidOn) : null,
+          items: {
+            create: amounts.map((amount, index) => ({
+              treatmentPlanItemId: index + 1,
+              amount,
+              isFinal: false,
+            })),
+          },
+        },
+      })
+    await pay('2026-02-01', [0.1, 0.2])
+    await pay('2026-02-28', [100])
+    await pay('2026-02-10', [0, 0])
+    await pay('2026-02-10', [500], true)
+    await pay('2026-03-01', [1000])
+    const report = await getMonth()
+
+    expect(report.collectedFromInsurers).toEqual({ count: 2, total: 100.3 })
+    expect(report.collected.total).toBe(0)
+  })
+
   it('is all zeros in a month without activity', async () => {
     expect(await getMonth()).toEqual({
       performed: { count: 0, price: 0, covered: 0, patient: 0 },
       collected: { total: 0, byMethod: [] },
+      collectedFromInsurers: { count: 0, total: 0 },
       appointments: {
         SCHEDULED: 0,
         ATTENDED: 0,

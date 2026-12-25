@@ -21,7 +21,8 @@ clinical notes, treatment plans and payments.
 > changed: a correction is another note, with its reason. They also mark the state
 > of each tooth in a chart, which keeps every mark before. Radiographs, photos and
 > signed papers are stored in the database, with the rest of the history. A monthly
-> report has the work done, the payments and the appointments. Every other change is
+> report has the work done, the payments and the appointments. What the insurers pay
+> is stored for each item, so what they owe, reject or pay in part can be seen. Every other change is
 > stored in `audit_logs` by the triggers of the database, with who made it.
 
 ## Tech stack

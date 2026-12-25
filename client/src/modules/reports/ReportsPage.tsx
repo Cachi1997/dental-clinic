@@ -87,12 +87,18 @@ export function ReportsPage() {
 }
 
 function Report({ report }: { report: MonthlyReport }) {
-  const { performed, collected, appointments, procedures } = report
+  const {
+    performed,
+    collected,
+    collectedFromInsurers,
+    appointments,
+    procedures,
+  } = report
   const absences = formatAbsences(appointments)
 
   return (
     <>
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Figure label="Realizado" value={formatPrice(performed.price)}>
           {formatCount(performed.count, 'prestación', 'prestaciones')}
           {performed.covered > 0 &&
@@ -103,6 +109,14 @@ function Report({ report }: { report: MonthlyReport }) {
           value={formatPrice(collected.total)}
         >
           Todos los pagos del mes, también los de trabajos de otros meses
+        </Figure>
+        <Figure
+          label="Cobrado a obras sociales"
+          value={formatPrice(collectedFromInsurers.total)}
+        >
+          {collectedFromInsurers.count > 0
+            ? `${formatCount(collectedFromInsurers.count, 'pago', 'pagos')}, también de trabajos de otros meses`
+            : 'No hubo pagos este mes'}
         </Figure>
         <Figure label="Turnos" value={totalAppointments(appointments)}>
           {formatCount(appointments.ATTENDED, 'asistió', 'asistieron')}
@@ -129,10 +143,10 @@ function Report({ report }: { report: MonthlyReport }) {
         )}
       </Section>
 
-      <Section title="Cobros por medio de pago">
+      <Section title="Cobros a pacientes por medio de pago">
         {collected.byMethod.length > 0 ? (
           <ReportTable
-            caption="Cobros por medio de pago"
+            caption="Cobros a pacientes por medio de pago"
             headers={['Medio de pago', 'Pagos', 'Total']}
             rows={collected.byMethod.map(({ method, count, total }) => ({
               key: method,

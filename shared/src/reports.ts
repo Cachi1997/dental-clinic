@@ -19,13 +19,15 @@ export const monthlyReportSchema = z.object({
     covered: z.number(),
     patient: z.number(),
   }),
-  // The payments of the month, whenever the work was done.
+  // The payments of the patients in the month, whenever the work was done.
   collected: z.object({
     total: z.number(),
     byMethod: z.array(
       z.object({ method: z.enum(paymentMethods), count, total: z.number() }),
     ),
   }),
+  // What the insurers paid in the month, also whenever the work was done.
+  collectedFromInsurers: z.object({ count, total: z.number() }),
   appointments: z.record(z.enum(appointmentStatuses), count),
   // From the one that was done the most.
   procedures: z.array(
