@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
-import { primaryButton } from '../../components/button-styles'
+import { Link, useParams } from 'react-router'
+import { primaryButton, secondaryButton } from '../../components/button-styles'
 import type { Editing } from '../../components/EditableList'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
@@ -29,16 +29,23 @@ export function ClinicalHistoryPage() {
         title={name ? `Historia clínica de ${name}` : 'Historia clínica'}
         back={{ to: `/pacientes/${id}`, label: name ?? 'Paciente' }}
         actions={
-          notes.data &&
-          editing !== 'new' && (
-            <button
-              type="button"
-              onClick={() => setEditing('new')}
-              className={primaryButton}
+          <div className="flex flex-wrap gap-3">
+            {notes.data && editing !== 'new' && (
+              <button
+                type="button"
+                onClick={() => setEditing('new')}
+                className={primaryButton}
+              >
+                Registrar atención
+              </button>
+            )}
+            <Link
+              to={`/pacientes/${id}/odontograma`}
+              className={secondaryButton}
             >
-              Registrar atención
-            </button>
-          )
+              Odontograma
+            </Link>
+          </div>
         }
       />
       {notes.data && patient.data && plans.data ? (

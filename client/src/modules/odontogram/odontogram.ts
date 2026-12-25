@@ -1,4 +1,5 @@
 import {
+  clinicDate,
   toothSurfaces,
   type Dentition,
   type SurfaceCondition,
@@ -121,6 +122,15 @@ export const latestRecords = (records: ToothRecord[]) => {
   }
   return latest
 }
+
+// The days with marks before the last one, from the newest: the last one shows
+// the same as now.
+export const pastDays = (records: ToothRecord[]) =>
+  [...new Set(records.map(({ recordedAt }) => clinicDate(recordedAt)))].slice(1)
+
+// What was known at the end of a 'YYYY-MM-DD' day.
+export const recordsUntil = (records: ToothRecord[], day: string) =>
+  records.filter(({ recordedAt }) => clinicDate(recordedAt) <= day)
 
 export const isHealthy = ({ condition, surfaces }: ToothState) =>
   condition === 'NATURAL' &&

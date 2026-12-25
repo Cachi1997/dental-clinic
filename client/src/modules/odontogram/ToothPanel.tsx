@@ -9,7 +9,10 @@ import { secondaryButton } from '../../components/button-styles'
 import { TextAreaField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
 import { SidePanel } from '../../components/SidePanel'
-import { formatTooth } from '../clinical-notes/clinical-notes.format'
+import {
+  formatMoment,
+  formatTooth,
+} from '../clinical-notes/clinical-notes.format'
 import {
   conditionLabels,
   describeTooth,
@@ -24,18 +27,79 @@ import { ToothDrawing } from './ToothDrawing'
 type ToothPanelProps = {
   patientId: number
   code: number
-  // How it is now, when somebody has looked at it.
+  // The ones of this tooth, from the last one.
+  history: ToothRecord[]
+  // When looking at how it was on another day, nothing can be marked.
+  isReadOnly: boolean
+  onClose: () => void
+}
+
+// To mark how a tooth is, and to see how it was.
+export function ToothPanel({
+  patientId,
+  code,
+  history,
+  isReadOnly,
+  onClose,
+}: ToothPanelProps) {
+  return (
+    <SidePanel title={formatTooth(code)} onClose={onClose}>
+      {!isReadOnly && (
+        <ToothForm
+          patientId={patientId}
+          code={code}
+          record={history[0]}
+          onClose={onClose}
+        />
+      )}
+      <section
+        aria-labelledby="tooth-history"
+        className={isReadOnly ? undefined : 'border-t border-line pt-5'}
+      >
+        <h3 id="tooth-history" className="mb-3 font-medium">
+          Historial de la pieza
+        </h3>
+        {history.length > 0 ? (
+          <ol className="space-y-4">
+            {history.map((record) => (
+              <li key={record.id} className="flex gap-3">
+                <ToothDrawing
+                  code={code}
+                  state={record}
+                  className="size-10 shrink-0"
+                />
+                <div className="min-w-0 wrap-anywhere">
+                  <p>{describeTooth(code, record)}</p>
+                  {record.notes && (
+                    <p className="whitespace-pre-line">{record.notes}</p>
+                  )}
+                  <p className="text-sm text-muted">
+                    {formatMoment(record.recordedAt)} ·{' '}
+                    {record.practitioner.firstName}{' '}
+                    {record.practitioner.lastName}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-muted">Sin revisar.</p>
+        )}
+      </section>
+    </SidePanel>
+  )
+}
+
+type ToothFormProps = {
+  patientId: number
+  code: number
+  // How it is now. Without it, nobody has looked at the tooth and it starts as
+  // healthy.
   record?: ToothRecord
   onClose: () => void
 }
 
-// To mark how a tooth is. A new one starts as healthy.
-export function ToothPanel({
-  patientId,
-  code,
-  record,
-  onClose,
-}: ToothPanelProps) {
+function ToothForm({ patientId, code, record, onClose }: ToothFormProps) {
   const [state, setState] = useState<ToothState>(
     record ?? { condition: 'NATURAL', surfaces: healthySurfaces },
   )
@@ -53,7 +117,7 @@ export function ToothPanel({
   }
 
   return (
-    <SidePanel title={formatTooth(code)} onClose={onClose}>
+    <>
       <div className="flex items-center gap-4">
         <ToothDrawing
           code={code}
@@ -94,7 +158,7 @@ export function ToothPanel({
         />
         <p className="text-sm text-muted">
           Se guarda con tu nombre y la hora de ahora. Lo que estaba antes no se
-          borra: queda en el historial de la pieza.
+          borra: queda en el historial.
         </p>
         <FormActions
           error={error?.message}
@@ -106,7 +170,7 @@ export function ToothPanel({
           }
         />
       </form>
-    </SidePanel>
+    </>
   )
 }
 

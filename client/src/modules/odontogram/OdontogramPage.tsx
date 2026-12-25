@@ -5,6 +5,7 @@ import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { SelectField } from '../../components/fields'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
+import { formatDate } from '../../lib/format-date'
 import { formatTooth } from '../clinical-notes/clinical-notes.format'
 import { PatientAlert } from '../patients/PatientAlert'
 import { usePatient } from '../patients/patients.queries'
@@ -14,7 +15,9 @@ import {
   healthySurfaces,
   isHealthy,
   latestRecords,
+  pastDays,
   quadrantsOf,
+  recordsUntil,
   usualDentition,
   type DentitionView,
 } from './odontogram'
@@ -67,14 +70,18 @@ function Odontogram({ patient, records }: OdontogramProps) {
     usualDentition(patient.birthDate, today()),
   )
   const [selected, setSelected] = useState<number | null>(null)
+  // A day of the past, or null for how it is now.
+  const [day, setDay] = useState<string | null>(null)
   const findingsRef = useRef<HTMLHeadingElement>(null)
-  const latest = latestRecords(records)
+  const shown = day === null ? records : recordsUntil(records, day)
+  const days = pastDays(records)
+  const latest = latestRecords(shown)
   const codes = quadrantsOf(view).flatMap((quadrant) => quadrant.codes)
   const unmarked = codes.filter((code) => !latest.has(code))
 
   return (
     <>
-      <div className="mb-4 max-w-xs">
+      <div className="mb-4 grid max-w-2xl gap-4 sm:grid-cols-2">
         <SelectField
           label="Dientes"
           required
@@ -87,15 +94,41 @@ function Odontogram({ patient, records }: OdontogramProps) {
             </option>
           ))}
         </SelectField>
+        {days.length > 0 && (
+          <SelectField
+            label="Cómo estaba"
+            required
+            value={day ?? ''}
+            onChange={({ target }) => setDay(target.value || null)}
+          >
+            <option value="">Ahora</option>
+            {days.map((item) => (
+              <option key={item} value={item}>
+                El {formatDate(item)}
+              </option>
+            ))}
+          </SelectField>
+        )}
       </div>
+      {day !== null && (
+        <p
+          role="status"
+          className="mb-4 rounded-md bg-warning-soft px-4 py-3 text-warning"
+        >
+          Así estaba el {formatDate(day)}. Para marcar algo, volvé a “Ahora”.
+        </p>
+      )}
       <p className="mb-2 text-sm text-muted">
-        Tocá una pieza para marcarla. Se ve como al mirar al paciente de frente:
-        su lado derecho está a la izquierda.
+        {day === null
+          ? 'Tocá una pieza para marcarla o ver su historial.'
+          : 'Tocá una pieza para ver su historial.'}{' '}
+        Se ve como al mirar al paciente de frente: su lado derecho está a la
+        izquierda.
       </p>
       <ToothChart view={view} records={latest} onSelect={setSelected} />
       <ChartLegend />
       {/* With both, many of them are not in the mouth. */}
-      {view !== 'BOTH' && unmarked.length > 0 && (
+      {day === null && view !== 'BOTH' && unmarked.length > 0 && (
         <MarkHealthy
           key={view}
           patientId={patient.id}
@@ -111,7 +144,8 @@ function Odontogram({ patient, records }: OdontogramProps) {
         <ToothPanel
           patientId={patient.id}
           code={selected}
-          record={latest.get(selected)}
+          history={shown.filter(({ toothCode }) => toothCode === selected)}
+          isReadOnly={day !== null}
           onClose={() => setSelected(null)}
         />
       )}

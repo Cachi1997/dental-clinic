@@ -4,7 +4,9 @@ import {
   describeTooth,
   healthySurfaces,
   latestRecords,
+  pastDays,
   quadrantsOf,
+  recordsUntil,
   surfaceLabel,
   surfacePositions,
   usualDentition,
@@ -92,6 +94,29 @@ describe('latestRecords', () => {
     expect([...latestRecords(records).values()].map(({ id }) => id)).toEqual([
       3, 2,
     ])
+  })
+})
+
+describe('the history', () => {
+  // The first one is still December 23 at the clinic.
+  const records = [
+    { id: 4, recordedAt: '2026-12-24T02:30:00.000Z' },
+    { id: 3, recordedAt: '2026-12-23T13:00:00.000Z' },
+    { id: 2, recordedAt: '2026-06-10T13:00:00.000Z' },
+    { id: 1, recordedAt: '2025-03-01T13:00:00.000Z' },
+  ] as ToothRecord[]
+
+  it('has the days before the last one', () => {
+    expect(pastDays(records)).toEqual(['2026-06-10', '2025-03-01'])
+    expect(pastDays([])).toEqual([])
+  })
+
+  it('goes back to the end of a day', () => {
+    const idsUntil = (day: string) =>
+      recordsUntil(records, day).map(({ id }) => id)
+
+    expect(idsUntil('2026-12-23')).toEqual([4, 3, 2, 1])
+    expect(idsUntil('2026-06-10')).toEqual([2, 1])
   })
 })
 
