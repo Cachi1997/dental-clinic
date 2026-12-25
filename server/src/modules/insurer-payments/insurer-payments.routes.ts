@@ -32,7 +32,7 @@ const sendFailure = (res: Response, failure: InsurerPaymentFailure) => {
     case 'item_not_available':
       res.status(409).json({
         message:
-          'Uno de los trabajos ya no está pendiente. Revisá la lista actualizada',
+          'Uno de los trabajos ya no está pendiente. Actualizá la página',
       })
       return
     case 'before_performed':

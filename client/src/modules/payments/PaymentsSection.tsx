@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import {
   hasDebt,
   planBalance,
@@ -10,9 +10,7 @@ import { formatPrice } from '../../lib/price'
 import { PaymentForm } from './PaymentForm'
 import { methodLabels } from './payments.format'
 import { useVoidPayment } from './payments.queries'
-
-const action =
-  'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline disabled:cursor-default disabled:opacity-60'
+import { VoidAction } from './VoidAction'
 
 // What was paid of a plan and what is left. The voided payments of a plan that
 // went back to pending are still shown.
@@ -71,7 +69,6 @@ type PaymentItemProps = {
 }
 
 function PaymentItem({ treatmentPlanId, payment, onVoided }: PaymentItemProps) {
-  const [isConfirming, setIsConfirming] = useState(false)
   const {
     mutate: voidPayment,
     error,
@@ -92,41 +89,11 @@ function PaymentItem({ treatmentPlanId, payment, onVoided }: PaymentItemProps) {
         </p>
       </div>
       {!voidedOn && (
-        <div className="flex flex-wrap items-center gap-x-5">
-          {isConfirming ? (
-            <>
-              <span className="text-sm">
-                ¿Anular este pago? No se puede deshacer.
-              </span>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => voidPayment(undefined, { onSuccess: onVoided })}
-                className={action}
-              >
-                Sí, anular
-              </button>
-              <button
-                type="button"
-                // The button that had the focus is gone.
-                autoFocus
-                disabled={isPending}
-                onClick={() => setIsConfirming(false)}
-                className={action}
-              >
-                No
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsConfirming(true)}
-              className={action}
-            >
-              Anular<span className="sr-only"> el pago de {name}</span>
-            </button>
-          )}
-        </div>
+        <VoidAction
+          name={name}
+          isPending={isPending}
+          onConfirm={() => voidPayment(undefined, { onSuccess: onVoided })}
+        />
       )}
       {error && (
         <p role="alert" className="w-full text-danger">

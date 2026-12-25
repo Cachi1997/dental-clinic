@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { secondaryButton } from '../../components/button-styles'
+import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatAgreement } from './insurers.format'
@@ -35,9 +35,14 @@ export function InsurerPage() {
         title={insurer.name}
         back={back}
         actions={
-          <Link to="editar" className={secondaryButton}>
-            Editar
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="pagos" className={primaryButton}>
+              Pagos
+            </Link>
+            <Link to="editar" className={secondaryButton}>
+              Editar
+            </Link>
+          </div>
         }
       />
       <p>{formatAgreement(insurer)}</p>

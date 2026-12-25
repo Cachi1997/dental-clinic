@@ -9,6 +9,8 @@ import { ChangePasswordPage } from './modules/auth/ChangePasswordPage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
 import { AuditLogsPage } from './modules/audit-logs/AuditLogsPage'
 import { ClinicalHistoryPage } from './modules/clinical-notes/ClinicalHistoryPage'
+import { InsurerPaymentsPage } from './modules/insurer-payments/InsurerPaymentsPage'
+import { NewInsurerPaymentPage } from './modules/insurer-payments/NewInsurerPaymentPage'
 import { CoveragesPage } from './modules/insurers/CoveragesPage'
 import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
@@ -99,6 +101,14 @@ export const router = createBrowserRouter([
           {
             path: 'obras-sociales/:insurerId/planes/:planId',
             element: <CoveragesPage />,
+          },
+          {
+            path: 'obras-sociales/:insurerId/pagos',
+            element: <InsurerPaymentsPage />,
+          },
+          {
+            path: 'obras-sociales/:insurerId/pagos/nuevo',
+            element: <NewInsurerPaymentPage />,
           },
           { path: 'informes', element: <ReportsPage /> },
           { path: 'informes/deudas', element: <DebtsPage /> },
