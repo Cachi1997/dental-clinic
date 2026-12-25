@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { secondaryButton } from './button-styles'
+import { Modal } from './Modal'
 
 type SidePanelProps = {
   title: string
@@ -10,29 +11,11 @@ type SidePanelProps = {
 // A modal panel at the side of the page.
 export function SidePanel({ title, onClose, children }: SidePanelProps) {
   const titleId = useId()
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
-  // A modal dialog keeps the focus inside, closes with Escape and gives the
-  // focus back to what opened it. It has to close before React removes it.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current
-    dialog?.showModal()
-    return () => dialog?.close()
-  }, [])
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      // The event arrives later: by then the panel can be open again, because
-      // React runs effects twice in development, or gone.
-      onClose={({ currentTarget }) => {
-        if (currentTarget.isConnected && !currentTarget.open) onClose()
-      }}
-      // The content covers the dialog, so a click on it is on the backdrop.
-      onClick={({ target, currentTarget }) => {
-        if (target === currentTarget) currentTarget.close()
-      }}
+    <Modal
+      labelledBy={titleId}
+      onClose={onClose}
       className="ml-auto h-dvh max-h-none w-full max-w-md bg-surface text-ink shadow-xl backdrop:bg-ink/30"
     >
       <div className="min-h-full space-y-5 p-5 sm:p-6">
@@ -43,16 +26,12 @@ export function SidePanel({ title, onClose, children }: SidePanelProps) {
           >
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={() => dialogRef.current?.close()}
-            className={secondaryButton}
-          >
+          <button type="button" onClick={onClose} className={secondaryButton}>
             Cerrar
           </button>
         </div>
         {children}
       </div>
-    </dialog>
+    </Modal>
   )
 }

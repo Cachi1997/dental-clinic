@@ -3,6 +3,7 @@ import {
   patientFileSchema,
   type DraftPatientFile,
   type PatientFile,
+  type VoidPatientFile,
 } from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
@@ -37,5 +38,20 @@ export const useUploadFile = (patientId: number) => {
       // The API knows the order.
       return queryClient.invalidateQueries({ queryKey: keyOf(patientId) })
     },
+  })
+}
+
+export const useVoidFile = (patientId: number, id: number) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: VoidPatientFile) =>
+      request(`/patients/${patientId}/files/${id}/void`, patientFileSchema, {
+        method: 'PUT',
+        body,
+      }),
+    onSuccess: (file) =>
+      queryClient.setQueryData<PatientFile[]>(keyOf(patientId), (files) =>
+        files?.map((item) => (item.id === id ? file : item)),
+      ),
   })
 }

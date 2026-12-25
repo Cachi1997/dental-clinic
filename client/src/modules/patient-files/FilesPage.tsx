@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useParams } from 'react-router'
 import {
   fileCategories,
@@ -11,6 +12,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { usePatient } from '../patients/patients.queries'
 import { FileCard } from './FileCard'
+import { FileViewer } from './FileViewer'
 import { categoryPlurals } from './patient-files.format'
 import { usePatientFiles } from './patient-files.queries'
 import { UploadForm } from './UploadForm'
@@ -18,7 +20,9 @@ import { UploadForm } from './UploadForm'
 export function FilesPage() {
   const id = Number(useParams().patientId)
   const [isUploading, setIsUploading] = useState(false)
-  const [saved, setSaved] = useState(0)
+  // What was just done.
+  const [notice, setNotice] = useState<string | null>(null)
+  const noticeRef = useRef<HTMLParagraphElement>(null)
   const patient = usePatient(id)
   const files = usePatientFiles(id)
   const failed = [files, patient].find(({ error }) => error)
@@ -36,7 +40,7 @@ export function FilesPage() {
             <button
               type="button"
               onClick={() => {
-                setSaved(0)
+                setNotice(null)
                 setIsUploading(true)
               }}
               className={primaryButton}
@@ -52,15 +56,27 @@ export function FilesPage() {
             <UploadForm
               patientId={id}
               patientName={name}
-              onSaved={setSaved}
+              onSaved={(count) => setNotice(savedNotice(count))}
               onClose={() => setIsUploading(false)}
             />
           )}
-          <p role="status" className={saved > 0 ? 'mb-4' : undefined}>
-            {saved === 1 && 'Se subió 1 archivo.'}
-            {saved > 1 && `Se subieron ${saved} archivos.`}
+          <p
+            ref={noticeRef}
+            role="status"
+            tabIndex={-1}
+            className={notice ? 'mb-4' : undefined}
+          >
+            {notice}
           </p>
-          <FileList patientId={id} files={files.data} />
+          <FileList
+            patientId={id}
+            files={files.data}
+            onVoided={() => {
+              setNotice('Se anuló el archivo.')
+              // The card that had the focus is gone.
+              noticeRef.current?.focus()
+            }}
+          />
         </>
       ) : failed?.error ? (
         <QueryError
@@ -75,11 +91,24 @@ export function FilesPage() {
   )
 }
 
-type FileListProps = { patientId: number; files: PatientFile[] }
+const savedNotice = (count: number) => {
+  if (count === 0) return null
+  return count === 1 ? 'Se subió 1 archivo.' : `Se subieron ${count} archivos.`
+}
 
-function FileList({ patientId, files }: FileListProps) {
+type FileListProps = {
+  patientId: number
+  files: PatientFile[]
+  onVoided: () => void
+}
+
+function FileList({ patientId, files, onVoided }: FileListProps) {
+  const [openId, setOpenId] = useState<number | null>(null)
   const [category, setCategory] = useState<FileCategory | null>(null)
   const current = files.filter(({ voided }) => !voided)
+  const voided = files.filter((file) => file.voided)
+  const open = files.find(({ id }) => id === openId)
+  const close = () => setOpenId(null)
   const counts = fileCategories
     .map((item) => ({
       category: item,
@@ -115,13 +144,53 @@ function FileList({ patientId, files }: FileListProps) {
           </SelectField>
         </div>
       )}
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        {shown.map((file) => (
-          <li key={file.id}>
-            <FileCard patientId={patientId} file={file} />
-          </li>
-        ))}
-      </ul>
+      <FileGrid patientId={patientId} files={shown} onOpen={setOpenId} />
+      {voided.length > 0 && (
+        <details className="mt-8">
+          <summary className="cursor-pointer text-brand">
+            Ver los anulados ({voided.length})
+          </summary>
+          <div className="mt-4">
+            <FileGrid patientId={patientId} files={voided} onOpen={setOpenId} />
+          </div>
+        </details>
+      )}
+      {open && (
+        <FileViewer
+          patientId={patientId}
+          files={open.voided ? voided : shown}
+          file={open}
+          onOpen={({ id }) => setOpenId(id)}
+          onVoided={() => {
+            // While it is open, nothing behind it can take the focus.
+            flushSync(close)
+            onVoided()
+          }}
+          onClose={close}
+        />
+      )}
     </>
+  )
+}
+
+type FileGridProps = {
+  patientId: number
+  files: PatientFile[]
+  onOpen: (id: number) => void
+}
+
+function FileGrid({ patientId, files, onOpen }: FileGridProps) {
+  return (
+    <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      {files.map((file) => (
+        <li key={file.id}>
+          <FileCard
+            patientId={patientId}
+            file={file}
+            onOpen={() => onOpen(file.id)}
+          />
+        </li>
+      ))}
+    </ul>
   )
 }
