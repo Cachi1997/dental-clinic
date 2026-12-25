@@ -11,6 +11,8 @@ if (!connectionString) {
 const adapter = new PrismaPg(
   new AuditedPool({
     connectionString,
+    // Prisma takes every moment as UTC, whatever the time zone of the server is.
+    options: '-c TimeZone=UTC',
   }),
   {
     // The pool is ours, but $disconnect still has to close it.
