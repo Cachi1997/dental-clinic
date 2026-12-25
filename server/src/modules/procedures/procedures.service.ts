@@ -1,7 +1,7 @@
 import type { DraftProcedure, Procedure } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Procedure as ProcedureRow } from '../../generated/prisma/client'
-import { isExclusionViolation } from '../../lib/prisma-errors'
+import { isExclusionViolation, retryIfCancelled } from '../../lib/prisma-errors'
 
 export type SaveProcedureResult =
   | { ok: true; procedure: Procedure }
@@ -22,7 +22,7 @@ const save = async (
   write: () => Promise<ProcedureRow>,
 ): Promise<SaveProcedureResult> => {
   try {
-    return { ok: true, procedure: toProcedure(await write()) }
+    return { ok: true, procedure: toProcedure(await retryIfCancelled(write)) }
   } catch (error) {
     if (isExclusionViolation(error, 'procedures_name_excl')) {
       return { ok: false, reason: 'name_taken' }

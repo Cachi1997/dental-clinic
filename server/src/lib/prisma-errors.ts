@@ -14,3 +14,25 @@ export const isExclusionViolation = (error: unknown, constraint: string) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === 'P2039' &&
   error.message.includes(constraint)
+
+const MAX_ATTEMPTS = 3
+
+// P2034: two writes were waiting for each other, and the database cancelled one
+// so the other could go on. It happens when two rows of an EXCLUDE constraint
+// arrive at the same time. The cancelled one left nothing behind, and trying
+// again finds the row of the other.
+const isCancelled = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  error.code === 'P2034'
+
+export const retryIfCancelled = async <Result>(
+  write: () => Promise<Result>,
+): Promise<Result> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await write()
+    } catch (error) {
+      if (attempt === MAX_ATTEMPTS || !isCancelled(error)) throw error
+    }
+  }
+}

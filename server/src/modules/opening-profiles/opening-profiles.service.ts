@@ -8,7 +8,7 @@ import {
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
-import { isExclusionViolation } from '../../lib/prisma-errors'
+import { isExclusionViolation, retryIfCancelled } from '../../lib/prisma-errors'
 
 export type OpeningProfileFailure =
   | 'not_found'
@@ -73,7 +73,7 @@ const save = async (
   write: () => Promise<ProfileRow>,
 ): Promise<SaveOpeningProfileResult> => {
   try {
-    return { ok: true, profile: toProfile(await write()) }
+    return { ok: true, profile: toProfile(await retryIfCancelled(write)) }
   } catch (error) {
     // The constraint compares the names without case.
     if (isExclusionViolation(error, 'opening_profiles_name_excl')) {

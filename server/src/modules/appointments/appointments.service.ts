@@ -8,7 +8,7 @@ import {
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
-import { isExclusionViolation } from '../../lib/prisma-errors'
+import { isExclusionViolation, retryIfCancelled } from '../../lib/prisma-errors'
 import { findBlockOwner } from '../schedule-blocks/schedule-blocks.service'
 
 type Overlap = 'chair_busy' | 'practitioner_busy'
@@ -116,7 +116,10 @@ const save = async (
   write: () => Promise<AppointmentRow>,
 ): Promise<SaveAppointmentResult> => {
   try {
-    return { ok: true, appointment: toAppointment(await write()) }
+    return {
+      ok: true,
+      appointment: toAppointment(await retryIfCancelled(write)),
+    }
   } catch (error) {
     if (isExclusionViolation(error, 'appointments_chair_overlap_excl')) {
       return { ok: false, reason: 'chair_busy' }
