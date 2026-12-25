@@ -18,6 +18,7 @@ import { paymentsRouter } from './modules/payments/payments.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
 import { proceduresRouter } from './modules/procedures/procedures.routes'
 import { scheduleBlocksRouter } from './modules/schedule-blocks/schedule-blocks.routes'
+import { toothRecordsRouter } from './modules/tooth-records/tooth-records.routes'
 import { treatmentPlansRouter } from './modules/treatment-plans/treatment-plans.routes'
 import { usersRouter } from './modules/users/users.routes'
 
@@ -50,6 +51,11 @@ app.use(
   '/api/patients/:patientId/clinical-notes',
   requirePractitioner,
   clinicalNotesRouter,
+)
+app.use(
+  '/api/patients/:patientId/tooth-records',
+  requirePractitioner,
+  toothRecordsRouter,
 )
 app.use('/api/practitioners', practitionersRouter)
 app.use('/api/chairs', chairsRouter)

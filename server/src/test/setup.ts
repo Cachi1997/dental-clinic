@@ -26,7 +26,7 @@ const HOUR = 60 * 60 * 1000
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE audit_logs, clinical_notes, sessions, users, payments, treatment_plan_items, treatment_plans, coverages, appointment_procedures, appointments, patients, insurance_plans, insurers, practitioners, chairs, opening_profiles, opening_ranges, schedule_blocks, procedures RESTART IDENTITY CASCADE`,
+    `TRUNCATE audit_logs, clinical_notes, tooth_records, sessions, users, payments, treatment_plan_items, treatment_plans, coverages, appointment_procedures, appointments, patients, insurance_plans, insurers, practitioners, chairs, opening_profiles, opening_ranges, schedule_blocks, procedures RESTART IDENTITY CASCADE`,
   )
   await prisma.user.create({
     data: {

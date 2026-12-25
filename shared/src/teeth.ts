@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export type Dentition = 'PERMANENT' | 'PRIMARY'
 
 export type Tooth = { code: number; dentition: Dentition; name: string }
@@ -44,3 +46,9 @@ export const teeth: Tooth[] = [
   ...teethOf('PERMANENT', PERMANENT, 1),
   ...teethOf('PRIMARY', PRIMARY, 5),
 ]
+
+const INVALID_TOOTH = 'Elegí una pieza válida'
+
+export const toothCodeSchema = z
+  .int(INVALID_TOOTH)
+  .refine((code) => teeth.some((tooth) => tooth.code === code), INVALID_TOOTH)

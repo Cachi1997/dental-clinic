@@ -8,19 +8,13 @@ import {
 } from './common'
 import { practitionerSchema } from './practitioners'
 import { procedureSchema } from './procedures'
-import { teeth } from './teeth'
-
-const INVALID_TOOTH = 'Elegí una pieza válida'
+import { toothCodeSchema } from './teeth'
 
 // Who writes it and when are not here: the API takes them from the session and
 // from the clock.
 export const draftClinicalNoteSchema = z.object({
   description: requiredText('Contá qué se hizo'),
-  toothCode: z
-    .int(INVALID_TOOTH)
-    .refine((code) => teeth.some((tooth) => tooth.code === code), INVALID_TOOTH)
-    .nullish()
-    .transform((code) => code ?? null),
+  toothCode: toothCodeSchema.nullish().transform((code) => code ?? null),
   instructions: optionalText,
   // The procedure of a treatment plan that is done with this.
   treatmentPlanItemId: optionalId,

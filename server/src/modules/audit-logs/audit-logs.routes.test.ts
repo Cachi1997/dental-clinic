@@ -175,6 +175,7 @@ describe('what is stored', () => {
       'clinical_notes',
       'sessions',
       'teeth',
+      'tooth_records',
     ]
 
     const names = triggers.map(({ name }) => name).sort()

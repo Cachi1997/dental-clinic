@@ -60,6 +60,24 @@ enum Dentition {
   @@map("dentition")
 }
 
+enum ToothCondition {
+  NATURAL
+  CROWN
+  IMPLANT
+  IMPLANT_CROWN
+  MISSING
+
+  @@map("tooth_condition")
+}
+
+enum SurfaceCondition {
+  HEALTHY
+  CARIES
+  FILLED
+
+  @@map("surface_condition")
+}
+
 enum Role {
   PRACTITIONER
   RECEPTIONIST
@@ -89,6 +107,7 @@ model Patient {
   insurancePlan  InsurancePlan?  @relation(fields: [insurancePlanId], references: [id], onDelete: Restrict)
   appointments   Appointment[]
   clinicalNotes  ClinicalNote[]
+  toothRecords   ToothRecord[]
   treatmentPlans TreatmentPlan[]
 
   @@unique([documentType, documentNumber])
@@ -161,6 +180,7 @@ model Practitioner {
   treatmentPlans  TreatmentPlan[]
   user            User?
   clinicalNotes   ClinicalNote[]
+  toothRecords    ToothRecord[]
 
   @@unique([documentType, documentNumber])
   @@map("practitioners")
@@ -392,6 +412,7 @@ model Tooth {
   name      String
 
   clinicalNotes ClinicalNote[]
+  toothRecords  ToothRecord[]
 
   @@map("teeth")
 }
@@ -421,6 +442,31 @@ model ClinicalNote {
   @@index([patientId])
   @@index([treatmentPlanItemId])
   @@map("clinical_notes")
+}
+
+// How a tooth of a patient was at a moment. The last one is how it is now. The
+// migration adds that only a natural tooth has marked surfaces, and a trigger
+// that rejects any change.
+model ToothRecord {
+  id             Int              @id @default(autoincrement())
+  patientId      Int              @map("patient_id")
+  practitionerId Int              @map("practitioner_id")
+  toothCode      Int              @map("tooth_code")
+  condition      ToothCondition
+  buccal         SurfaceCondition
+  lingual        SurfaceCondition
+  mesial         SurfaceCondition
+  distal         SurfaceCondition
+  occlusal       SurfaceCondition
+  notes          String?
+  recordedAt     DateTime         @default(now()) @map("recorded_at") @db.Timestamptz
+
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  tooth        Tooth        @relation(fields: [toothCode], references: [code], onDelete: Restrict)
+
+  @@index([patientId])
+  @@map("tooth_records")
 }
 
 // Every change of the other tables. The triggers that the migration adds write
