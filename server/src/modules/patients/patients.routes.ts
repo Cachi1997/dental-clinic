@@ -16,6 +16,11 @@ export const patientsRouter = Router()
 
 const NOT_FOUND = { message: 'Paciente no encontrado' }
 
+const listQuerySchema = z.object({
+  search: z.string().optional(),
+  page: z.coerce.number().int().positive().max(1_000_000).optional(),
+})
+
 const absencesQuerySchema = z.object({ from: dateSchema })
 
 type Failure = Exclude<CreatePatientResult, { ok: true }>['reason']
@@ -45,11 +50,14 @@ const sendFailure = (res: Response, reason: Failure | 'not_found') => {
   }
 }
 
-// GET /api/patients?search=ana%20perez filters by name or document number.
+// GET /api/patients?search=ana%20perez&page=2 filters by name or document number.
 patientsRouter.get('/', async (req, res) => {
-  const search =
-    typeof req.query.search === 'string' ? req.query.search : undefined
-  res.json(await listPatients(search))
+  const { data } = listQuerySchema.safeParse(req.query)
+  if (!data) {
+    res.status(400).json({ message: 'La búsqueda no es válida' })
+    return
+  }
+  res.json(await listPatients(data.search, data.page))
 })
 
 // GET /api/patients/absences?from=2026-01-01 returns the patients who miss their

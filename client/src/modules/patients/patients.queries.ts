@@ -7,22 +7,26 @@ import {
 import {
   patientAbsencesSchema,
   patientSchema,
+  patientsPageSchema,
   type DraftPatient,
 } from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
-const patientsSchema = patientSchema.array()
 const absencesSchema = patientAbsencesSchema.array()
 
-export const usePatients = (search: string, { enabled = true } = {}) =>
+export const usePatients = (
+  search: string,
+  { page = 1, enabled = true } = {},
+) =>
   useQuery({
     enabled,
-    queryKey: ['patients', { search }],
-    queryFn: () => {
-      const query = search ? `?${new URLSearchParams({ search })}` : ''
-      return request(`/patients${query}`, patientsSchema)
+    queryKey: ['patients', { search, page }],
+    queryFn: async () => {
+      const query = new URLSearchParams({ search, page: String(page) })
+      const data = await request(`/patients?${query}`, patientsPageSchema)
+      return { ...data, page }
     },
-    // The current list stays on screen while the next search loads.
+    // The current list stays on screen while the next search or page loads.
     placeholderData: keepPreviousData,
   })
 

@@ -56,5 +56,14 @@ export const patientSchema = patientFields.extend({
     .nullable(),
 })
 
+export const PATIENTS_PER_PAGE = 20
+
+export const patientsPageSchema = z.object({
+  patients: z.array(patientSchema),
+  // Of all the pages.
+  total: z.int().nonnegative(),
+})
+
+export type PatientsPage = z.infer<typeof patientsPageSchema>
 export type Patient = z.infer<typeof patientSchema>
 export type DraftPatient = z.infer<typeof draftPatientSchema>

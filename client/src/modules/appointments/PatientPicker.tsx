@@ -110,15 +110,15 @@ function PatientOptions({
   return (
     <>
       <p role="status" className="mt-2 text-sm text-muted">
-        {data.length === 0
+        {data.total === 0
           ? 'Ningún paciente coincide con la búsqueda.'
-          : data.length > MAX_RESULTS
-            ? `Se muestran ${MAX_RESULTS} de ${data.length}. Escribí más para acotar.`
+          : data.total > MAX_RESULTS
+            ? `Se muestran ${MAX_RESULTS} de ${data.total}. Escribí más para acotar.`
             : 'Elegí un paciente:'}
       </p>
-      {data.length > 0 && (
+      {data.total > 0 && (
         <ul className="mt-1 divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
-          {data.slice(0, MAX_RESULTS).map((patient) => (
+          {data.patients.slice(0, MAX_RESULTS).map((patient) => (
             <li key={patient.id}>
               <button
                 type="button"

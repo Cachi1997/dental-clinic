@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { patientSchema, type DraftPatient } from '@dental-clinic/shared'
+import {
+  PATIENTS_PER_PAGE,
+  patientSchema,
+  patientsPageSchema,
+  type DraftPatient,
+} from '@dental-clinic/shared'
 import { app } from '../../app'
 import { prisma } from '../../prisma'
 import { request } from '../../test/request'
@@ -23,7 +28,7 @@ const draft = {
 // supertest types response.body as `any`: parsing it gives real types and
 // fails the test if the API returns a different shape.
 const asPatient = (body: unknown) => patientSchema.parse(body)
-const asPatients = (body: unknown) => patientSchema.array().parse(body)
+const asPatients = (body: unknown) => patientsPageSchema.parse(body).patients
 const asErrors = (body: unknown) =>
   z.object({ errors: z.record(z.string(), z.string()) }).parse(body).errors
 const asMessage = (body: unknown) =>
@@ -63,11 +68,11 @@ const search = async (text: string) => {
 }
 
 describe('GET /api/patients', () => {
-  it('returns an empty array when there are no patients', async () => {
+  it('returns an empty page when there are no patients', async () => {
     const response = await request(app).get('/api/patients')
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual([])
+    expect(response.body).toEqual({ patients: [], total: 0 })
   })
 
   it('returns the patients ordered by last name and first name', async () => {
@@ -94,6 +99,72 @@ describe('GET /api/patients', () => {
 
     expect(names).toEqual(['Acosta, Ana', 'Gómez, Ana', 'Gómez, Juan'])
   })
+})
+
+describe('GET /api/patients?page=', () => {
+  const getPage = async (query: Record<string, unknown>) => {
+    const response = await request(app).get('/api/patients').query(query)
+    expect(response.status).toBe(200)
+    return patientsPageSchema.parse(response.body)
+  }
+
+  // All of them have the same name, so only the id tells them apart.
+  const createPatients = (count: number) =>
+    prisma.patient.createMany({
+      data: Array.from({ length: count }, (_, index) => ({
+        firstName: 'Ana',
+        lastName: 'Pérez',
+        documentType: 'DNI' as const,
+        documentNumber: String(30000000 + index),
+        phone: '+5491112345678',
+        searchText: 'ana perez',
+      })),
+    })
+
+  it('splits the patients in pages without repeating or losing any', async () => {
+    const total = PATIENTS_PER_PAGE * 2 + 1
+    await createPatients(total)
+
+    const pages = [
+      await getPage({}),
+      await getPage({ page: 2 }),
+      await getPage({ page: 3 }),
+    ]
+
+    expect(pages.map(({ patients }) => patients.length)).toEqual([
+      PATIENTS_PER_PAGE,
+      PATIENTS_PER_PAGE,
+      1,
+    ])
+    expect(pages.map((page) => page.total)).toEqual([total, total, total])
+    const ids = pages.flatMap(({ patients }) => patients.map(({ id }) => id))
+    expect(new Set(ids).size).toBe(total)
+  })
+
+  it('counts only the patients of the search', async () => {
+    await createPatients(PATIENTS_PER_PAGE + 2)
+    await createPatient({ firstName: 'Juan', documentNumber: '1' })
+
+    const page = await getPage({ search: 'ana', page: 2 })
+
+    expect(page.patients).toHaveLength(2)
+    expect(page.total).toBe(PATIENTS_PER_PAGE + 2)
+  })
+
+  it('returns an empty page after the last one', async () => {
+    await createPatients(1)
+
+    expect(await getPage({ page: 2 })).toEqual({ patients: [], total: 1 })
+  })
+
+  it.each(['0', '-1', '1.5', 'dos', '99999999999'])(
+    'rejects the page %s',
+    async (page) => {
+      const response = await request(app).get('/api/patients').query({ page })
+
+      expect(response.status).toBe(400)
+    },
+  )
 })
 
 describe('the insurance plan in the response', () => {

@@ -1,4 +1,9 @@
-import type { DraftPatient, Patient } from '@dental-clinic/shared'
+import {
+  PATIENTS_PER_PAGE,
+  type DraftPatient,
+  type Patient,
+  type PatientsPage,
+} from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
 import { isUniqueViolation } from '../../lib/prisma-errors'
@@ -86,13 +91,25 @@ const checkPlan = async (
   return null
 }
 
-export const listPatients = async (search?: string): Promise<Patient[]> => {
-  const rows = await prisma.patient.findMany({
-    where: search ? searchFilter(search) : undefined,
-    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    include: withPlan,
-  })
-  return rows.map(toPatient)
+// Pages start at 1.
+export const listPatients = async (
+  search = '',
+  page = 1,
+): Promise<PatientsPage> => {
+  const where = searchFilter(search)
+  const [rows, total] = await Promise.all([
+    prisma.patient.findMany({
+      where,
+      // The id decides between two patients with the same name. Without it, one
+      // could appear on two pages and the other on none.
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
+      include: withPlan,
+      skip: (page - 1) * PATIENTS_PER_PAGE,
+      take: PATIENTS_PER_PAGE,
+    }),
+    prisma.patient.count({ where }),
+  ])
+  return { patients: rows.map(toPatient), total }
 }
 
 export const findPatient = async (id: number): Promise<Patient | null> => {
