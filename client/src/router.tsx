@@ -23,6 +23,7 @@ import { SingleVisitPage } from './modules/payments/SingleVisitPage'
 import { AbsencesPage } from './modules/patients/AbsencesPage'
 import { EditPatientPage } from './modules/patients/EditPatientPage'
 import { NewPatientPage } from './modules/patients/NewPatientPage'
+import { OverduePatientsPage } from './modules/patients/OverduePatientsPage'
 import { PatientPage } from './modules/patients/PatientPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
 import { PractitionersPage } from './modules/practitioners/PractitionersPage'
@@ -57,6 +58,7 @@ export const router = createBrowserRouter([
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/ausencias', element: <AbsencesPage /> },
+          { path: 'pacientes/sin-control', element: <OverduePatientsPage /> },
           { path: 'pacientes/:patientId', element: <PatientPage /> },
           { path: 'cambios', element: <AuditLogsPage /> },
           { path: 'pacientes/:patientId/editar', element: <EditPatientPage /> },

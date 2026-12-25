@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { Patient } from '@dental-clinic/shared'
 import { formatCount, pageUrl, parsePage } from './patients-page'
 
 describe('parsePage', () => {
@@ -32,7 +31,7 @@ describe('pageUrl', () => {
 
 describe('formatCount', () => {
   const pageOf = (count: number, total: number, page = 1) => ({
-    patients: Array.from({ length: count }, () => ({}) as Patient),
+    patients: Array.from({ length: count }, () => ({})),
     total,
     page,
   })

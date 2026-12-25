@@ -22,7 +22,8 @@ clinical notes, treatment plans and payments.
 > of each tooth in a chart, which keeps every mark before. Radiographs, photos and
 > signed papers are stored in the database, with the rest of the history. A monthly
 > report has the work done, the payments and the appointments. Every other change is
-> stored in `audit_logs` by the triggers of the database, with who made it.
+> stored in `audit_logs` by the triggers of the database, with who made it. The
+> patients who have not come for months are listed, to call or write to them.
 
 ## Tech stack
 
