@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addDays,
+  addMonths,
   clinicDate,
   clinicMoment,
   clinicTime,
   dayEnd,
   dayStart,
+  monthRange,
   today,
   weekOf,
 } from './clinic-time'
@@ -72,4 +74,22 @@ describe('weekOf', () => {
       ])
     },
   )
+})
+
+describe('months', () => {
+  it.each([
+    ['2026-12', 1, '2027-01'],
+    ['2027-01', -1, '2026-12'],
+    ['2026-05', -12, '2025-05'],
+  ])('moves %s by %i', (month, months, expected) => {
+    expect(addMonths(month, months)).toBe(expected)
+  })
+
+  it.each([
+    ['2026-02', '2026-02-28'],
+    ['2028-02', '2028-02-29'],
+    ['2026-12', '2026-12-31'],
+  ])('knows the last day of %s', (month, to) => {
+    expect(monthRange(month)).toEqual({ from: `${month}-01`, to })
+  })
 })

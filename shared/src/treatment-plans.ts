@@ -107,7 +107,7 @@ export const reviseItems = <Item extends { procedure: { id: number } }>(
 }
 
 // Adding decimals leaves remainders such as 0.30000000000000004.
-const toCents = (value: number) => Math.round(value * 100) / 100
+export const toCents = (value: number) => Math.round(value * 100) / 100
 
 // The totals are never stored: they are the sum of the items.
 export const planTotals = (

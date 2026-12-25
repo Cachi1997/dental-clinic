@@ -19,7 +19,8 @@ clinical notes, treatment plans and payments.
 > parts, and the balance is always up to date. A single visit is charged in one
 > step. Practitioners write the clinical notes of each patient, which are never
 > changed: a correction is another note, with its reason. They also mark the state
-> of each tooth in a chart, which keeps every mark before. Every other change is
+> of each tooth in a chart, which keeps every mark before. A monthly report has the
+> work done, the payments and the appointments. Every other change is
 > stored in `audit_logs` by the triggers of the database, with who made it.
 
 ## Tech stack

@@ -43,3 +43,16 @@ export const dayStart = (date: string) => clinicMoment(date, '00:00')
 
 export const dayEnd = (date: string) =>
   new Date(dayStart(date).getTime() + DAY_IN_MS)
+
+// The first and the last day of a 'YYYY-MM' month.
+export const monthRange = (month: string) => {
+  const from = `${month}-01`
+  return { from, to: addDays(`${addMonths(month, 1)}-01`, -1) }
+}
+
+// Moves a 'YYYY-MM' month forward, or back with a negative number.
+export const addMonths = (month: string, months: number) => {
+  const date = new Date(`${month}-01`)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  return date.toISOString().slice(0, 7)
+}

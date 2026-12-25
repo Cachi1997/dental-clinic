@@ -17,6 +17,7 @@ const links = [
 
 // The API also rejects the others: hiding the link is not what protects it.
 const practitionerLinks = [
+  { to: '/informes', label: 'Informes' },
   { to: '/usuarios', label: 'Usuarios' },
   { to: '/cambios', label: 'Historial de cambios' },
 ]

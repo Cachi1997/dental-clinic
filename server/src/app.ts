@@ -17,6 +17,7 @@ import { patientsRouter } from './modules/patients/patients.routes'
 import { paymentsRouter } from './modules/payments/payments.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
 import { proceduresRouter } from './modules/procedures/procedures.routes'
+import { reportsRouter } from './modules/reports/reports.routes'
 import { scheduleBlocksRouter } from './modules/schedule-blocks/schedule-blocks.routes'
 import { toothRecordsRouter } from './modules/tooth-records/tooth-records.routes'
 import { treatmentPlansRouter } from './modules/treatment-plans/treatment-plans.routes'
@@ -43,6 +44,7 @@ app.use('/api/auth', authRouter)
 app.use('/api', requireUser)
 
 app.use('/api/audit-logs', requirePractitioner, auditLogsRouter)
+app.use('/api/reports', requirePractitioner, reportsRouter)
 app.use('/api/users', requirePractitioner, usersRouter)
 app.use('/api/insurers', insurersRouter)
 app.use('/api/insurers/:insurerId/plans', plansRouter)

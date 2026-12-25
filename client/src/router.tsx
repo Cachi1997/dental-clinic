@@ -26,6 +26,7 @@ import { PatientPage } from './modules/patients/PatientPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
 import { PractitionersPage } from './modules/practitioners/PractitionersPage'
 import { ProceduresPage } from './modules/procedures/ProceduresPage'
+import { ReportsPage } from './modules/reports/ReportsPage'
 import { EditScheduleBlockPage } from './modules/schedule-blocks/EditScheduleBlockPage'
 import { NewScheduleBlockPage } from './modules/schedule-blocks/NewScheduleBlockPage'
 import { ScheduleBlocksPage } from './modules/schedule-blocks/ScheduleBlocksPage'
@@ -96,6 +97,7 @@ export const router = createBrowserRouter([
             path: 'obras-sociales/:insurerId/planes/:planId',
             element: <CoveragesPage />,
           },
+          { path: 'informes', element: <ReportsPage /> },
           { path: 'usuarios', element: <UsersPage /> },
           { path: 'contrasena', element: <ChangePasswordPage /> },
           { path: '*', element: <NotFoundPage /> },
