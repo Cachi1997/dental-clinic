@@ -4,7 +4,6 @@ import { dateSchema, draftPatientSchema } from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
 import { findPatientCoverages } from '../insurance-plans/coverages.service'
 import { listFrequentAbsences } from './absences.service'
-import { listOverduePatients } from './overdue-patients.service'
 import {
   createPatient,
   findPatient,
@@ -17,19 +16,12 @@ export const patientsRouter = Router()
 
 const NOT_FOUND = { message: 'Paciente no encontrado' }
 
-const pageSchema = z.coerce.number().int().positive().max(1_000_000).optional()
-
 const listQuerySchema = z.object({
   search: z.string().optional(),
-  page: pageSchema,
+  page: z.coerce.number().int().positive().max(1_000_000).optional(),
 })
 
 const absencesQuerySchema = z.object({ from: dateSchema })
-
-const overdueQuerySchema = z.object({
-  months: z.coerce.number().int().positive().max(120),
-  page: pageSchema,
-})
 
 type Failure = Exclude<CreatePatientResult, { ok: true }>['reason']
 
@@ -77,17 +69,6 @@ patientsRouter.get('/absences', async (req, res) => {
     return
   }
   res.json(await listFrequentAbsences(data.from))
-})
-
-// GET /api/patients/overdue?months=6&page=2 returns the patients who have not come
-// for that long.
-patientsRouter.get('/overdue', async (req, res) => {
-  const { data, errors } = parseBody(overdueQuerySchema, req.query)
-  if (!data) {
-    res.status(400).json({ errors })
-    return
-  }
-  res.json(await listOverduePatients(data.months, data.page))
 })
 
 patientsRouter.get('/:id', async (req, res) => {

@@ -1,4 +1,4 @@
-import { PATIENTS_PER_PAGE } from '@dental-clinic/shared'
+import { PATIENTS_PER_PAGE, type PatientsPage } from '@dental-clinic/shared'
 
 const PARAM = 'pagina'
 
@@ -22,11 +22,7 @@ export const formatCount = ({
   patients,
   total,
   page,
-}: {
-  patients: unknown[]
-  total: number
-  page: number
-}) => {
+}: PatientsPage & { page: number }) => {
   const label = total === 1 ? '1 paciente' : `${total} pacientes`
   if (total <= PATIENTS_PER_PAGE) return label
 

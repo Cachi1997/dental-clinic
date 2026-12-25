@@ -5,7 +5,6 @@ import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useSearchText } from '../../lib/use-search-text'
-import { Pages } from './Pages'
 import { PatientList } from './PatientList'
 import { formatCount, pageUrl, parsePage } from './patients-page'
 import { usePatients } from './patients.queries'
@@ -24,9 +23,6 @@ export function PatientsPage() {
             </Link>
             <Link to="/pacientes/ausencias" className={secondaryButton}>
               Quiénes faltan seguido
-            </Link>
-            <Link to="/pacientes/sin-control" className={secondaryButton}>
-              Quiénes no vienen a control
             </Link>
           </div>
         }
@@ -101,5 +97,40 @@ function PatientResults({ search }: { search: string }) {
     />
   ) : (
     <Loading>Cargando pacientes…</Loading>
+  )
+}
+
+type PagesProps = { page: number; pageCount: number; onChange: () => void }
+
+function Pages({ page, pageCount, onChange }: PagesProps) {
+  const [params] = useSearchParams()
+
+  return (
+    <nav
+      aria-label="Páginas"
+      className="mt-4 flex flex-wrap items-center gap-4"
+    >
+      {page > 1 && (
+        <Link
+          to={pageUrl(params, page - 1)}
+          onClick={onChange}
+          className={secondaryButton}
+        >
+          Anterior
+        </Link>
+      )}
+      <p className="tabular-nums">
+        Página {page} de {pageCount}
+      </p>
+      {page < pageCount && (
+        <Link
+          to={pageUrl(params, page + 1)}
+          onClick={onChange}
+          className={secondaryButton}
+        >
+          Siguiente
+        </Link>
+      )}
+    </nav>
   )
 }

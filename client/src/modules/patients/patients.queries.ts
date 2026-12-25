@@ -5,7 +5,6 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import {
-  overduePageSchema,
   patientAbsencesSchema,
   patientSchema,
   patientsPageSchema,
@@ -48,24 +47,6 @@ export const useFrequentAbsences = (from: string) =>
         `/patients/absences?${new URLSearchParams({ from })}`,
         absencesSchema,
       ),
-    placeholderData: keepPreviousData,
-  })
-
-// The ones who have not come for some months. The visits are appointments too.
-export const useOverduePatients = (months: number, page: number) =>
-  useQuery({
-    queryKey: ['appointments', 'overdue', { months, page }],
-    queryFn: async () => {
-      const query = new URLSearchParams({
-        months: String(months),
-        page: String(page),
-      })
-      const data = await request(
-        `/patients/overdue?${query}`,
-        overduePageSchema,
-      )
-      return { ...data, page }
-    },
     placeholderData: keepPreviousData,
   })
 

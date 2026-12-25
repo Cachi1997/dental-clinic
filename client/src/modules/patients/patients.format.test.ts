@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizePhone } from '@dental-clinic/shared'
-import {
-  formatAge,
-  formatPhone,
-  formatPlan,
-  formatTimeSince,
-  reminderUrl,
-} from './patients.format'
+import { formatAge, formatPhone, formatPlan } from './patients.format'
 
 describe('formatPhone', () => {
   it.each([
@@ -46,46 +40,5 @@ describe('formatPlan', () => {
 
   it('shows a patient without a plan as private', () => {
     expect(formatPlan({ insurancePlan: null })).toBe('Particular')
-  })
-})
-
-describe('formatTimeSince', () => {
-  it.each([
-    ['2026-06-25', 'hace 6 meses'],
-    ['2026-06-26', 'hace 5 meses'],
-    ['2025-12-01', 'hace 12 meses'],
-    ['2024-12-25', 'hace 2 años'],
-    ['2023-12-26', 'hace 2 años'],
-  ])('says how long ago %s was', (date, expected) => {
-    expect(formatTimeSince(date, '2026-12-25')).toBe(expected)
-  })
-})
-
-describe('reminderUrl', () => {
-  const patient = {
-    id: 1,
-    firstName: 'Ana',
-    lastName: 'Pérez',
-    phone: '+5491155556666',
-    guardian: null,
-  }
-  const messageOf = (url: string | null) =>
-    new URL(url!).searchParams.get('text')
-
-  it('writes to the patient, or to who takes care of them', () => {
-    const url = reminderUrl(patient, 'Consultorio')
-
-    expect(url).toMatch(/^https:\/\/wa\.me\/5491155556666\?text=Hola%2C%20Ana/)
-    expect(
-      messageOf(reminderUrl({ ...patient, guardian: 'Rosa' }, 'X')),
-    ).toContain('que Ana no viene a control')
-  })
-
-  it.each([
-    ['+541144445555', false],
-    ['5555-6666', false],
-    ['+59899123456', true],
-  ])('for %s, that there is a link is %s', (phone, expected) => {
-    expect(reminderUrl({ ...patient, phone }, 'X') !== null).toBe(expected)
   })
 })
