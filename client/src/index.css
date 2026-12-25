@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/* Where the menu fits at the side. On a tablet it would leave little room for
+   the odontogram, so there it opens with a button, as on a phone. */
+@custom-variant sidebar {
+  @media ((width >= 48rem) and (not (pointer: coarse))) or (width >= 80rem) {
+    @slot;
+  }
+}
+
 /* Each token creates its utilities: --color-brand gives bg-brand, text-brand... */
 @theme {
   --color-brand: #155e63;

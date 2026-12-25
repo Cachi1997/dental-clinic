@@ -160,15 +160,22 @@ function ToothForm({ patientId, code, record, onClose }: ToothFormProps) {
           Se guarda con tu nombre y la hora de ahora. Lo que estaba antes no se
           borra: queda en el historial.
         </p>
-        <FormActions
-          error={error?.message}
-          isSubmitting={isPending}
-          cancel={
-            <button type="button" onClick={onClose} className={secondaryButton}>
-              Cancelar
-            </button>
-          }
-        />
+        {/* With big buttons the form is long: this keeps saving at hand. */}
+        <div className="space-y-3 bg-surface pointer-coarse:sticky pointer-coarse:bottom-0 pointer-coarse:border-t pointer-coarse:border-line pointer-coarse:py-3">
+          <FormActions
+            error={error?.message}
+            isSubmitting={isPending}
+            cancel={
+              <button
+                type="button"
+                onClick={onClose}
+                className={secondaryButton}
+              >
+                Cancelar
+              </button>
+            }
+          />
+        </div>
       </form>
     </>
   )
@@ -197,7 +204,7 @@ function Choices<T extends string>({
         {options.map((option) => (
           <label
             key={option}
-            className="cursor-pointer rounded-md border border-line px-3 py-1.5 outline-offset-2 outline-brand hover:bg-canvas has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2"
+            className="cursor-pointer rounded-md border border-line px-3 py-1.5 pointer-coarse:px-4 pointer-coarse:py-3 outline-offset-2 outline-brand hover:bg-canvas has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2"
           >
             <input
               type="radio"
