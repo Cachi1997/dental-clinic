@@ -10,6 +10,10 @@ import {
 import { authRouter } from './modules/auth/auth.routes'
 import { chairsRouter } from './modules/chairs/chairs.routes'
 import { clinicalNotesRouter } from './modules/clinical-notes/clinical-notes.routes'
+import {
+  insurerClaimsRouter,
+  insurerPaymentsRouter,
+} from './modules/insurer-payments/insurer-payments.routes'
 import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
 import { openingProfilesRouter } from './modules/opening-profiles/opening-profiles.routes'
@@ -49,6 +53,8 @@ app.use('/api/reports', requirePractitioner, reportsRouter)
 app.use('/api/users', requirePractitioner, usersRouter)
 app.use('/api/insurers', insurersRouter)
 app.use('/api/insurers/:insurerId/plans', plansRouter)
+app.use('/api/insurers/:insurerId/claims', insurerClaimsRouter)
+app.use('/api/insurers/:insurerId/payments', insurerPaymentsRouter)
 app.use('/api/patients', patientsRouter)
 app.use(
   '/api/patients/:patientId/clinical-notes',

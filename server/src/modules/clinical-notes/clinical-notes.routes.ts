@@ -31,6 +31,14 @@ const sendFailure = (res: Response, reason: ClinicalNoteFailure) => {
         message: 'Alguien ya corrigió esta atención. Revisá cómo quedó',
       })
       return
+    case 'item_paid_by_insurer':
+      res.status(400).json({
+        errors: {
+          treatmentPlanItemId:
+            'La obra social ya respondió por la prestación anterior. Anulá primero ese pago',
+        },
+      })
+      return
     case 'item_not_available':
       res.status(400).json({
         errors: {

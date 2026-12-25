@@ -14,6 +14,7 @@ const parts: Partial<Record<AuditTable, AuditTable[]>> = {
   treatment_plans: ['treatment_plan_items', 'payments'],
   opening_profiles: ['opening_ranges'],
   insurance_plans: ['coverages'],
+  insurer_payments: ['insurer_payment_items'],
 }
 
 export type AuditFilters = {
@@ -54,6 +55,19 @@ const finders: Record<
     ]),
   insurer_id: async (where) =>
     (await prisma.insurer.findMany({ where })).map((row) => [row.id, row.name]),
+  treatment_plan_item_id: async (where) =>
+    (
+      await prisma.treatmentPlanItem.findMany({
+        where,
+        include: {
+          procedure: true,
+          treatmentPlan: { select: { patient: { select: person } } },
+        },
+      })
+    ).map((row) => [
+      row.id,
+      `${row.procedure.name} de ${fullName(row.treatmentPlan.patient)}`,
+    ]),
   insurance_plan_id: async (where) =>
     (
       await prisma.insurancePlan.findMany({ where, include: { insurer: true } })

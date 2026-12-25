@@ -23,6 +23,8 @@ export type TreatmentPlanFailure =
   | 'not_completed'
   | 'has_performed'
   | 'has_notes'
+  | 'has_insurer_payments'
+  | 'item_in_use'
   | 'patient_not_found'
   | 'practitioner_not_found'
   | 'practitioner_inactive'
@@ -105,6 +107,15 @@ export const findTreatmentPlan = async (
 // ends. What is read after this is up to date.
 export const lockTreatmentPlan = (tx: Prisma.TransactionClient, id: number) =>
   tx.$queryRaw`SELECT 1 FROM treatment_plans WHERE id = ${id} FOR UPDATE`
+
+// If an insurer has answered for one of these items.
+export const hasInsurerPayments = async (
+  tx: Prisma.TransactionClient,
+  treatmentPlanItem: Prisma.TreatmentPlanItemWhereInput,
+) =>
+  (await tx.insurerPaymentItem.count({
+    where: { treatmentPlanItem, payment: { voidedOn: null } },
+  })) > 0
 
 // What is needed to make items: the current prices and coverages.
 const findSources = async (patientId: number, chosen: ProcedureQuantity[]) => {
@@ -257,6 +268,17 @@ export const reviseTreatmentPlan = async (
     if (plan?.status !== 'PENDING') return { ok: false, reason: 'not_pending' }
 
     const { removed, added } = reviseItems(plan.items, chosen)
+    // It was marked as done and then undone, but its records are kept.
+    const inUse = await tx.treatmentPlanItem.count({
+      where: {
+        id: { in: removed.map((item) => item.id) },
+        OR: [
+          { clinicalNotes: { some: {} } },
+          { insurerPayments: { some: {} } },
+        ],
+      },
+    })
+    if (inUse > 0) return { ok: false, reason: 'item_in_use' }
     const built = buildItems(added, sources)
     if (!built.ok) return built
 
@@ -331,6 +353,9 @@ export const voidTreatmentPlan = (
       where: { treatmentPlanItem: { treatmentPlanId: id }, correctedBy: null },
     })
     if (notes > 0) return { ok: false, reason: 'has_notes' }
+    if (await hasInsurerPayments(tx, { treatmentPlanId: id })) {
+      return { ok: false, reason: 'has_insurer_payments' }
+    }
 
     const now = new Date(today())
     const row = await tx.treatmentPlan.update({

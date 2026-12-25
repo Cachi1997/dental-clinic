@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { draftInsurerSchema } from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
+import { listInsurerBalances } from '../insurer-payments/insurer-payments.service'
 import {
   createInsurer,
   findInsurer,
@@ -15,6 +16,11 @@ const NAME_TAKEN = { message: 'Ya existe una obra social con ese nombre' }
 
 insurersRouter.get('/', async (_req, res) => {
   res.json(await listInsurers())
+})
+
+// What each insurer owes. The ones that owe nothing are not here.
+insurersRouter.get('/balances', async (_req, res) => {
+  res.json(await listInsurerBalances())
 })
 
 insurersRouter.get('/:id', async (req, res) => {

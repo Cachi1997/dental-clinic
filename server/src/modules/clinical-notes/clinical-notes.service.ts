@@ -12,6 +12,7 @@ import type { Prisma } from '../../generated/prisma/client'
 import { isUniqueViolation } from '../../lib/prisma-errors'
 import {
   findTreatmentPlan,
+  hasInsurerPayments,
   lockTreatmentPlan,
 } from '../treatment-plans/treatment-plans.service'
 
@@ -20,6 +21,7 @@ export type ClinicalNoteFailure =
   | 'note_not_found'
   | 'already_corrected'
   | 'item_not_available'
+  | 'item_paid_by_insurer'
 
 export type SaveClinicalNoteResult =
   { ok: true; note: ClinicalNote } | { ok: false; reason: ClinicalNoteFailure }
@@ -139,6 +141,9 @@ const undoItem = async (
   { id, treatmentPlanId }: { id: number; treatmentPlanId: number },
 ) => {
   await lockTreatmentPlan(tx, treatmentPlanId)
+  if (await hasInsurerPayments(tx, { id })) {
+    throw new Rejection('item_paid_by_insurer')
+  }
   await tx.treatmentPlanItem.update({
     where: { id },
     data: { performedOn: null },

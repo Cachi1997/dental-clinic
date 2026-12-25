@@ -56,6 +56,18 @@ const sendFailure = (
         message: 'No se puede anular: sus prestaciones ya se realizaron',
       })
       return
+    case 'has_insurer_payments':
+      res.status(409).json({
+        message:
+          'La obra social ya respondió por este trabajo. Anulá primero ese pago',
+      })
+      return
+    case 'item_in_use':
+      res.status(409).json({
+        message:
+          'No se puede sacar una prestación que ya figura en la historia clínica o en un pago de la obra social',
+      })
+      return
     case 'not_completed':
       res.status(409).json({
         message: 'Solo se puede anular un presupuesto finalizado',

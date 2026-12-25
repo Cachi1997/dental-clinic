@@ -78,3 +78,7 @@ export const patientShare = (
   const covered = coverageAmount ?? (price * (coveragePercentage ?? 0)) / 100
   return Math.max(0, Math.round((price - covered) * 100) / 100)
 }
+
+// What the insurer pays: the rest of the price.
+export const insurerShare = (price: number, coverage: CoverageValues) =>
+  Math.round((price - patientShare(price, coverage)) * 100) / 100

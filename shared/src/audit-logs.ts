@@ -17,6 +17,8 @@ export const auditTables = [
   'schedule_blocks',
   'procedures',
   'insurers',
+  'insurer_payments',
+  'insurer_payment_items',
   'insurance_plans',
   'coverages',
   'users',

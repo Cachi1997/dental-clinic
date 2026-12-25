@@ -36,6 +36,8 @@ export const tableLabels: Record<AuditTable, string> = {
   schedule_blocks: 'Bloqueo',
   procedures: 'Prestación',
   insurers: 'Obra social',
+  insurer_payments: 'Pago de obra social',
+  insurer_payment_items: 'Trabajo del pago de obra social',
   insurance_plans: 'Plan',
   coverages: 'Cobertura del plan',
   users: 'Usuario',
@@ -76,6 +78,7 @@ const columnLabels: Record<string, string> = {
   insurer_id: 'Obra social',
   is_active: 'Activo',
   is_default: 'Es el habitual',
+  is_final: 'Cerrado',
   last_name: 'Apellido',
   license_number: 'Matrícula',
   location: 'Ubicación',
@@ -93,12 +96,14 @@ const columnLabels: Record<string, string> = {
   procedure_id: 'Prestación',
   quantity: 'Cantidad',
   reason: 'Motivo',
+  reference: 'Número de liquidación',
   rejected_on: 'Rechazado el',
   role: 'Rol',
   start_minute: 'Desde',
   starts_at: 'Empieza',
   starts_on: 'Desde el',
   status: 'Estado',
+  treatment_plan_item_id: 'Trabajo',
   taken_on: 'Fecha del archivo',
   unit_price: 'Precio',
   uploaded_at: 'Subido el',
@@ -112,6 +117,7 @@ const columnLabels: Record<string, string> = {
 const hidden = new Set([
   'id',
   'treatment_plan_id',
+  'insurer_payment_id',
   'appointment_id',
   'profile_id',
   'mime_type',
@@ -186,6 +192,8 @@ export const formatRecord = (
   if (tableName === 'chairs') return `${label} ${row.number}`
   if (row.last_name) return `${label}: ${row.last_name}, ${row.first_name}`
   if (row.name) return `${label}: ${row.name}`
-  const patient = names.patient_id?.[String(row.patient_id)]
-  return `${label} N.º ${recordId}${patient ? `: ${patient}` : ''}`
+  const owner =
+    names.patient_id?.[String(row.patient_id)] ??
+    names.insurer_id?.[String(row.insurer_id)]
+  return `${label} N.º ${recordId}${owner ? `: ${owner}` : ''}`
 }
