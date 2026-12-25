@@ -17,7 +17,8 @@ clinical notes, treatment plans and payments.
 > corrected while they are pending, and are printed with the letterhead of the
 > clinic (`client/src/lib/clinic.ts`). The patient pays an approved plan in
 > parts, and the balance is always up to date. A single visit is
-> charged in one step.
+> charged in one step. Practitioners write the clinical notes of each
+> patient, which are never changed: a correction is another note, with its reason.
 
 ## Tech stack
 

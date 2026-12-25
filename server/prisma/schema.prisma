@@ -45,6 +45,13 @@ enum PaymentMethod {
   @@map("payment_method")
 }
 
+enum Dentition {
+  PERMANENT
+  PRIMARY
+
+  @@map("dentition")
+}
+
 enum Role {
   PRACTITIONER
   RECEPTIONIST
@@ -73,6 +80,7 @@ model Patient {
 
   insurancePlan  InsurancePlan?  @relation(fields: [insurancePlanId], references: [id], onDelete: Restrict)
   appointments   Appointment[]
+  clinicalNotes  ClinicalNote[]
   treatmentPlans TreatmentPlan[]
 
   @@unique([documentType, documentNumber])
@@ -144,6 +152,7 @@ model Practitioner {
   scheduleBlocks  ScheduleBlock[]
   treatmentPlans  TreatmentPlan[]
   user            User?
+  clinicalNotes   ClinicalNote[]
 
   @@unique([documentType, documentNumber])
   @@map("practitioners")
@@ -309,8 +318,9 @@ model TreatmentPlanItem {
   coverageAmount     Decimal?  @map("coverage_amount") @db.Decimal(12, 2)
   performedOn        DateTime? @map("performed_on") @db.Date
 
-  treatmentPlan TreatmentPlan @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
-  procedure     Procedure     @relation(fields: [procedureId], references: [id], onDelete: Restrict)
+  treatmentPlan TreatmentPlan  @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
+  procedure     Procedure      @relation(fields: [procedureId], references: [id], onDelete: Restrict)
+  clinicalNotes ClinicalNote[]
 
   @@index([treatmentPlanId])
   @@index([procedureId])
@@ -364,4 +374,42 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// The 52 teeth, with their FDI codes. The migration adds them.
+model Tooth {
+  code      Int       @id
+  dentition Dentition
+  name      String
+
+  clinicalNotes ClinicalNote[]
+
+  @@map("teeth")
+}
+
+// What was done to a patient. It is corrected with another note, which points
+// to it and says why. The migration adds that a correction has a reason, and a
+// trigger that rejects any change.
+model ClinicalNote {
+  id                  Int      @id @default(autoincrement())
+  patientId           Int      @map("patient_id")
+  practitionerId      Int      @map("practitioner_id")
+  treatmentPlanItemId Int?     @map("treatment_plan_item_id")
+  toothCode           Int?     @map("tooth_code")
+  description         String
+  instructions        String?
+  recordedAt          DateTime @default(now()) @map("recorded_at") @db.Timestamptz
+  correctsId          Int?     @unique @map("corrects_id")
+  correctionReason    String?  @map("correction_reason")
+
+  patient           Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner      Practitioner       @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  treatmentPlanItem TreatmentPlanItem? @relation(fields: [treatmentPlanItemId], references: [id], onDelete: Restrict)
+  tooth             Tooth?             @relation(fields: [toothCode], references: [code], onDelete: Restrict)
+  corrects          ClinicalNote?      @relation("Correction", fields: [correctsId], references: [id], onDelete: Restrict)
+  correctedBy       ClinicalNote?      @relation("Correction")
+
+  @@index([patientId])
+  @@index([treatmentPlanItemId])
+  @@map("clinical_notes")
 }

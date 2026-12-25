@@ -22,6 +22,8 @@ export type PlanLine = CoverageValues & {
   key: number | string
   name: string
   unitPrice: number
+  // When it was done, for a plan that exists.
+  performedOn?: string | null
 }
 
 // What the insurance covers, as '$ 49.500 (30 %)'.

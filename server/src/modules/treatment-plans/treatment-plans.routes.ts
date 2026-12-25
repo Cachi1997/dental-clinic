@@ -46,6 +46,16 @@ const sendFailure = (
         message: 'El presupuesto tiene pagos. Anulalos antes de cambiarlo',
       })
       return
+    case 'has_performed':
+      res.status(409).json({
+        message: 'El presupuesto ya tiene prestaciones realizadas',
+      })
+      return
+    case 'has_notes':
+      res.status(409).json({
+        message: 'No se puede anular: sus prestaciones ya se realizaron',
+      })
+      return
     case 'not_completed':
       res.status(409).json({
         message: 'Solo se puede anular un presupuesto finalizado',

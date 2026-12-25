@@ -1,4 +1,5 @@
 import { patientShare, planTotals } from '@dental-clinic/shared'
+import { formatDate } from '../../lib/format-date'
 import { formatPrice } from '../../lib/price'
 import { formatCovered, type PlanLine } from './treatment-plans.format'
 
@@ -59,6 +60,11 @@ export function PlanItemsTable({ lines }: { lines: PlanLine[] }) {
             <tr role="row" key={line.key} className={row}>
               <th role="rowheader" scope="row" className={nameCell}>
                 {line.name}
+                {line.performedOn && (
+                  <span className="block text-sm text-muted">
+                    Realizada el {formatDate(line.performedOn)}
+                  </span>
+                )}
               </th>
               <td role="cell" className={cell}>
                 {formatPrice(line.unitPrice)}

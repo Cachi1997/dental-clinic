@@ -21,6 +21,8 @@ export type TreatmentPlanFailure =
   | 'has_payments'
   | 'amount_changed'
   | 'not_completed'
+  | 'has_performed'
+  | 'has_notes'
   | 'patient_not_found'
   | 'practitioner_not_found'
   | 'practitioner_inactive'
@@ -293,6 +295,9 @@ export const answerTreatmentPlan = (
     // A pending plan can be corrected, and it could end up costing less than
     // what was already paid.
     if (planBalance(plan).paid > 0) return { ok: false, reason: 'has_payments' }
+    if (plan.items.some(({ performedOn }) => performedOn !== null)) {
+      return { ok: false, reason: 'has_performed' }
+    }
 
     const now = new Date(today())
     const row = await tx.treatmentPlan.update({
@@ -320,6 +325,11 @@ export const voidTreatmentPlan = (
     if (plan.status !== 'COMPLETED') {
       return { ok: false, reason: 'not_completed' }
     }
+    // The clinical notes say that it was done.
+    const notes = await tx.clinicalNote.count({
+      where: { treatmentPlanItem: { treatmentPlanId: id }, correctedBy: null },
+    })
+    if (notes > 0) return { ok: false, reason: 'has_notes' }
 
     const now = new Date(today())
     const row = await tx.treatmentPlan.update({

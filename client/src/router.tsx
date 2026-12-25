@@ -7,6 +7,7 @@ import { NewAppointmentPage } from './modules/appointments/NewAppointmentPage'
 import { SchedulePage } from './modules/appointments/SchedulePage'
 import { ChangePasswordPage } from './modules/auth/ChangePasswordPage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
+import { ClinicalHistoryPage } from './modules/clinical-notes/ClinicalHistoryPage'
 import { CoveragesPage } from './modules/insurers/CoveragesPage'
 import { EditInsurerPage } from './modules/insurers/EditInsurerPage'
 import { InsurerPage } from './modules/insurers/InsurerPage'
@@ -51,6 +52,10 @@ export const router = createBrowserRouter([
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/:patientId', element: <PatientPage /> },
           { path: 'pacientes/:patientId/editar', element: <EditPatientPage /> },
+          {
+            path: 'pacientes/:patientId/historia',
+            element: <ClinicalHistoryPage />,
+          },
           { path: 'presupuestos', element: <TreatmentPlansPage /> },
           { path: 'presupuestos/consulta', element: <SingleVisitPage /> },
           { path: 'presupuestos/nuevo', element: <NewTreatmentPlanPage /> },

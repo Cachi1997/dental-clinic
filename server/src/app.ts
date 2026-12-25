@@ -8,6 +8,7 @@ import {
 } from './modules/auth/auth.middleware'
 import { authRouter } from './modules/auth/auth.routes'
 import { chairsRouter } from './modules/chairs/chairs.routes'
+import { clinicalNotesRouter } from './modules/clinical-notes/clinical-notes.routes'
 import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
 import { openingProfilesRouter } from './modules/opening-profiles/opening-profiles.routes'
@@ -43,6 +44,11 @@ app.use('/api/users', requirePractitioner, usersRouter)
 app.use('/api/insurers', insurersRouter)
 app.use('/api/insurers/:insurerId/plans', plansRouter)
 app.use('/api/patients', patientsRouter)
+app.use(
+  '/api/patients/:patientId/clinical-notes',
+  requirePractitioner,
+  clinicalNotesRouter,
+)
 app.use('/api/practitioners', practitionersRouter)
 app.use('/api/chairs', chairsRouter)
 app.use('/api/appointments', appointmentsRouter)

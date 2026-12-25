@@ -149,6 +149,8 @@ function Answer({
     </button>
   )
 
+  // There is no way back once something was done.
+  if (plan.items.some(({ performedOn }) => performedOn !== null)) return null
   if (planBalance(plan).paid > 0) {
     return (
       <p className="text-sm text-muted print:hidden">

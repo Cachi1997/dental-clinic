@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
-import { secondaryButton } from '../../components/button-styles'
+import { primaryButton, secondaryButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { formatDocument } from '../../lib/format-document'
+import { useSession } from '../auth/auth.queries'
 import { PatientDebt } from '../payments/PatientDebt'
 import { TreatmentPlanList } from '../treatment-plans/TreatmentPlanList'
+import { PatientAlert } from './PatientAlert'
 import { formatAge, formatPhone, formatPlan } from './patients.format'
 import { usePatient } from './patients.queries'
 
@@ -16,6 +18,7 @@ const back = { to: '/pacientes', label: 'Pacientes' }
 export function PatientPage() {
   const id = Number(useParams().patientId)
   const { data: patient, error, isFetching, refetch } = usePatient(id)
+  const { data: session } = useSession()
 
   if (!patient) {
     return (
@@ -40,22 +43,19 @@ export function PatientPage() {
         title={`${patient.lastName}, ${patient.firstName}`}
         back={back}
         actions={
-          <Link to="editar" className={secondaryButton}>
-            Editar
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            {session?.user?.role === 'PRACTITIONER' && (
+              <Link to="historia" className={primaryButton}>
+                Historia clínica
+              </Link>
+            )}
+            <Link to="editar" className={secondaryButton}>
+              Editar
+            </Link>
+          </div>
         }
       />
-      {patient.alert && (
-        <section
-          aria-labelledby="patient-alert"
-          className="mb-6 rounded-lg border border-warning bg-warning-soft px-4 py-3"
-        >
-          <h2 id="patient-alert" className="font-semibold text-warning">
-            Alerta
-          </h2>
-          <p className="whitespace-pre-line wrap-anywhere">{patient.alert}</p>
-        </section>
-      )}
+      <PatientAlert patient={patient} />
       <PatientDetails patient={patient} />
       <section aria-labelledby="treatment-plans" className="mt-10">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
