@@ -26,6 +26,7 @@ import { PatientPage } from './modules/patients/PatientPage'
 import { PatientsPage } from './modules/patients/PatientsPage'
 import { PractitionersPage } from './modules/practitioners/PractitionersPage'
 import { ProceduresPage } from './modules/procedures/ProceduresPage'
+import { DebtsPage } from './modules/reports/DebtsPage'
 import { ReportsPage } from './modules/reports/ReportsPage'
 import { EditScheduleBlockPage } from './modules/schedule-blocks/EditScheduleBlockPage'
 import { NewScheduleBlockPage } from './modules/schedule-blocks/NewScheduleBlockPage'
@@ -98,6 +99,7 @@ export const router = createBrowserRouter([
             element: <CoveragesPage />,
           },
           { path: 'informes', element: <ReportsPage /> },
+          { path: 'informes/deudas', element: <DebtsPage /> },
           { path: 'usuarios', element: <UsersPage /> },
           { path: 'contrasena', element: <ChangePasswordPage /> },
           { path: '*', element: <NotFoundPage /> },

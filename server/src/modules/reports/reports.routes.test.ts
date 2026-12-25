@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   monthlyReportSchema,
+  patientDebtSchema,
   type AppointmentStatus,
   type PaymentMethod,
   type TreatmentPlanStatus,
@@ -230,15 +231,78 @@ describe('GET /api/reports/monthly', () => {
   )
 })
 
+describe('GET /api/reports/debts', () => {
+  const getDebts = async () => {
+    const response = await request(app).get('/api/reports/debts')
+    expect(response.status).toBe(200)
+    return patientDebtSchema.array().parse(response.body)
+  }
+
+  it('adds the plans of each patient, from the one who owes the most', async () => {
+    const done = { performedOn: '2026-02-10' }
+    await createPlan({ items: [{ ...done, percentage: 50 }] })
+    await createPlan({
+      status: 'COMPLETED',
+      items: [{ ...done, procedureId: 2 }],
+      payments: [
+        { amount: 5000.5, paidOn: '2026-02-10' },
+        { amount: 1000, paidOn: '2026-02-10', isVoided: true },
+      ],
+    })
+    await createPlan({
+      patientId: 2,
+      items: [done, {}],
+      payments: [{ amount: 10000, paidOn: '2026-02-10' }],
+    })
+
+    const debts = await getDebts()
+
+    expect(debts).toEqual([
+      {
+        patient: {
+          id: 2,
+          firstName: 'Raúl',
+          lastName: 'Pérez',
+          phone: '+5491112345678',
+        },
+        total: 86000,
+        performed: 38000,
+      },
+      expect.objectContaining({ total: 38999.5, performed: 38999.5 }),
+    ])
+  })
+
+  it('has nothing for the work that is not done yet', async () => {
+    await createPlan({
+      items: [{ performedOn: '2026-02-10', procedureId: 2 }, {}],
+      payments: [{ amount: 30000, paidOn: '2026-02-10' }],
+    })
+
+    expect(await getDebts()).toMatchObject([{ total: 38000, performed: 0 }])
+  })
+
+  it('leaves out who paid everything, and the plans without debt', async () => {
+    await createPlan({
+      items: [{ procedureId: 2 }],
+      payments: [{ amount: 20000, paidOn: '2026-02-10' }],
+    })
+    await createPlan({ status: 'PENDING', items: [{}] })
+    await createPlan({ status: 'VOIDED', items: [{}] })
+
+    expect(await getDebts()).toEqual([])
+  })
+})
+
 it('is not for receptionists', async () => {
   await prisma.user.update({
     where: { id: 1 },
     data: { role: 'RECEPTIONIST', practitionerId: null },
   })
 
-  const response = await request(app)
-    .get('/api/reports/monthly')
-    .query({ month: '2026-02' })
+  const responses = await Promise.all([
+    request(app).get('/api/reports/monthly').query({ month: '2026-02' }),
+    request(app).get('/api/reports/debts'),
+  ])
 
-  expect(response.status).toBe(403)
+  expect(responses.map(({ status }) => status)).toEqual([403, 403])
 })

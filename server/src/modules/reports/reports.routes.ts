@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { monthSchema } from '@dental-clinic/shared'
 import { parseBody } from '../../lib/validation'
-import { getMonthlyReport } from './reports.service'
+import { getMonthlyReport, listDebts } from './reports.service'
 
 // app.ts lets only practitioners in.
 export const reportsRouter = Router()
@@ -17,4 +17,8 @@ reportsRouter.get('/monthly', async (req, res) => {
     return
   }
   res.json(await getMonthlyReport(data.month))
+})
+
+reportsRouter.get('/debts', async (_req, res) => {
+  res.json(await listDebts())
 })

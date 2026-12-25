@@ -2,12 +2,17 @@ import {
   appointmentStatuses,
   dayEnd,
   dayStart,
+  hasDebt,
   monthRange,
+  performedDebt,
+  planBalance,
   planTotals,
   toCents,
   type MonthlyReport,
+  type PatientDebt,
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
+import { listTreatmentPlans } from '../treatment-plans/treatment-plans.service'
 
 const findPerformedItems = async (range: { gte: Date; lte: Date }) => {
   const rows = await prisma.treatmentPlanItem.findMany({
@@ -93,4 +98,27 @@ export const getMonthlyReport = async (
     ) as MonthlyReport['appointments'],
     procedures: countProcedures(items),
   }
+}
+
+// The patients who owe something today, first the ones who owe the most.
+export const listDebts = async (): Promise<PatientDebt[]> => {
+  const debts = new Map<number, { total: number; performed: number }>()
+  for (const plan of await listTreatmentPlans()) {
+    const { due } = planBalance(plan)
+    if (!hasDebt(plan) || due <= 0) continue
+    const debt = debts.get(plan.patient.id) ?? { total: 0, performed: 0 }
+    debts.set(plan.patient.id, {
+      total: toCents(debt.total + due),
+      performed: toCents(debt.performed + performedDebt(plan)),
+    })
+  }
+
+  const patients = await prisma.patient.findMany({
+    where: { id: { in: [...debts.keys()] } },
+    select: { id: true, firstName: true, lastName: true, phone: true },
+    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
+  })
+  return patients
+    .map((patient) => ({ patient, ...debts.get(patient.id)! }))
+    .sort((a, b) => b.total - a.total)
 }

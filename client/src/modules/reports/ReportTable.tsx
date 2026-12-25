@@ -19,7 +19,7 @@ export function ReportTable({ caption, headers, rows }: ReportTableProps) {
               <th
                 key={header}
                 scope="col"
-                className="px-4 py-3 text-right font-medium first:text-left"
+                className="px-2 py-3 sm:px-4 text-right font-medium first:text-left"
               >
                 {header}
               </th>
@@ -31,14 +31,14 @@ export function ReportTable({ caption, headers, rows }: ReportTableProps) {
             <tr key={key}>
               <th
                 scope="row"
-                className="px-4 py-3 text-left font-normal wrap-anywhere"
+                className="px-2 py-3 sm:px-4 text-left font-normal wrap-anywhere"
               >
                 {title}
               </th>
               {values.map((value, index) => (
                 <td
                   key={headers[index + 1]}
-                  className="px-4 py-3 text-right whitespace-nowrap tabular-nums"
+                  className="px-2 py-3 sm:px-4 text-right whitespace-nowrap tabular-nums"
                 >
                   {value}
                 </td>

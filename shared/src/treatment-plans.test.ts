@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   draftTreatmentPlanSchema,
+  performedDebt,
   planBalance,
   planTotals,
   reviseItems,
@@ -107,4 +108,12 @@ it('counts the debt only of the plans that were accepted', () => {
       plan('COMPLETED', [30000]),
     ]),
   ).toBe(10000.6)
+})
+
+it('owes for the work that is done, once the payments are used on it', () => {
+  const { items, payments } = plan('APPROVED', [30000])
+  const done = { ...items[0]!, performedOn: '2026-12-24' }
+
+  expect(performedDebt({ items, payments })).toBe(0)
+  expect(performedDebt({ items: [done, ...items], payments })).toBe(10000.3)
 })

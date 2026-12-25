@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { appointmentStatuses } from './appointments'
 import { idSchema } from './common'
+import { patientSchema } from './patients'
 import { paymentMethods } from './payments'
 
 export const monthSchema = z
@@ -33,3 +34,18 @@ export const monthlyReportSchema = z.object({
 })
 
 export type MonthlyReport = z.infer<typeof monthlyReportSchema>
+
+// How much a patient owes today, for all their treatment plans.
+export const patientDebtSchema = z.object({
+  patient: patientSchema.pick({
+    id: true,
+    firstName: true,
+    lastName: true,
+    phone: true,
+  }),
+  total: z.number().positive(),
+  // The part of the total for work that is already done.
+  performed: z.number().nonnegative(),
+})
+
+export type PatientDebt = z.infer<typeof patientDebtSchema>

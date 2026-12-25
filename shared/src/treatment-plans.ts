@@ -144,6 +144,17 @@ export const planBalance = ({
   }
 }
 
+// What the patient owes for the work that is already done. Their payments go
+// first to that work, and what is left of them to the rest of the plan.
+export const performedDebt = ({
+  items,
+  payments,
+}: Pick<TreatmentPlan, 'items' | 'payments'>) => {
+  const performed = items.filter(({ performedOn }) => performedOn !== null)
+  const { paid } = planBalance({ items, payments })
+  return Math.max(0, toCents(planTotals(performed).patient - paid))
+}
+
 // What a patient owes for all their plans.
 export const totalDebt = (
   plans: Pick<TreatmentPlan, 'status' | 'items' | 'payments'>[],
