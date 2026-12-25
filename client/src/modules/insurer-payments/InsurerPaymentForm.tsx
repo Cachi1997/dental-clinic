@@ -169,7 +169,7 @@ function Row({ claim, index, form }: RowProps) {
       <label className="flex min-w-0 cursor-pointer items-start gap-3">
         <input
           type="checkbox"
-          className="mt-1 size-5 shrink-0 accent-brand"
+          className="mt-1 size-5 shrink-0 accent-brand pointer-coarse:size-7"
           {...register(`rows.${index}.isChosen`)}
         />
         <span className="min-w-0 wrap-anywhere">

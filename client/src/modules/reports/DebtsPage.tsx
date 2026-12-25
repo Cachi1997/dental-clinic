@@ -67,13 +67,13 @@ function Debts({ debts }: { debts: PatientDebt[] }) {
             <>
               <Link
                 to={`/pacientes/${patient.id}`}
-                className="block font-medium text-brand hover:underline"
+                className="block font-medium text-brand hover:underline pointer-coarse:py-3"
               >
                 {patient.lastName}, {patient.firstName}
               </Link>
               <a
                 href={`tel:${patient.phone}`}
-                className="whitespace-nowrap text-brand tabular-nums hover:underline"
+                className="whitespace-nowrap text-brand tabular-nums hover:underline pointer-coarse:inline-block pointer-coarse:py-3"
               >
                 {formatPhone(patient.phone)}
               </a>

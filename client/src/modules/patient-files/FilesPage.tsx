@@ -147,7 +147,7 @@ function FileList({ patientId, files, onVoided }: FileListProps) {
       <FileGrid patientId={patientId} files={shown} onOpen={setOpenId} />
       {voided.length > 0 && (
         <details className="mt-8">
-          <summary className="cursor-pointer text-brand">
+          <summary className="cursor-pointer text-brand pointer-coarse:py-3">
             Ver los anulados ({voided.length})
           </summary>
           <div className="mt-4">

@@ -7,6 +7,7 @@ import {
   type OpeningProfile,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
+import { touchArea } from '../../components/button-styles'
 import { openRangesOn } from '../opening-profiles/open-ranges'
 import { isCancelled, statusLabels } from './appointments.format'
 import { ChairColumn } from './ChairColumn'
@@ -74,7 +75,7 @@ export function DaySchedule({
               <li key={appointment.id}>
                 <Link
                   to={scheduleUrl(date, { appointmentId: appointment.id })}
-                  className="hover:underline"
+                  className={`hover:underline ${touchArea}`}
                 >
                   {clinicTime(appointment.startsAt)} ·{' '}
                   {appointment.patient.lastName},{' '}

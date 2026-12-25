@@ -4,7 +4,7 @@ import {
   type ClinicalNote,
   type ClinicalNoteVersion,
 } from '@dental-clinic/shared'
-import { secondaryButton } from '../../components/button-styles'
+import { secondaryButton, touchArea } from '../../components/button-styles'
 import { formatMoment, formatTooth } from './clinical-notes.format'
 
 const nameOf = ({ practitioner }: ClinicalNoteVersion) =>
@@ -37,7 +37,7 @@ export function ClinicalNoteItem({ note, onCorrect }: ClinicalNoteItemProps) {
         <div className="mt-4 border-t border-line pt-3 text-sm">
           <Correction note={note} />
           <details className="mt-2">
-            <summary className="cursor-pointer text-brand">
+            <summary className="cursor-pointer text-brand pointer-coarse:py-3">
               {previous.length === 1
                 ? 'Ver la versión anterior'
                 : `Ver las ${previous.length} versiones anteriores`}
@@ -94,7 +94,7 @@ function NoteContent({ note }: { note: ClinicalNoteVersion }) {
           {treatmentPlanItem.procedure.name},{' '}
           <Link
             to={`/presupuestos/${treatmentPlanItem.treatmentPlanId}`}
-            className="text-brand hover:underline"
+            className={`text-brand hover:underline ${touchArea}`}
           >
             presupuesto N.º {treatmentPlanItem.treatmentPlanId}
           </Link>

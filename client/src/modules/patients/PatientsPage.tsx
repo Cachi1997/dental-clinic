@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { PATIENTS_PER_PAGE } from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { controlStyle } from '../../components/fields'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useSearchText } from '../../lib/use-search-text'
@@ -37,7 +38,7 @@ export function PatientsPage() {
         autoComplete="off"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="mb-6 w-full max-w-md rounded-md border border-muted bg-surface px-3 py-2"
+        className={`mb-6 w-full max-w-md ${controlStyle}`}
       />
 
       <PatientResults search={search} />

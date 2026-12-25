@@ -8,15 +8,12 @@ import {
   MAX_RANGES_PER_DAY,
   type DraftOpeningProfile,
 } from '@dental-clinic/shared'
-import { secondaryButton } from '../../components/button-styles'
+import { secondaryButton, textButton } from '../../components/button-styles'
 import { TextField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
 import { TimeField } from '../../components/TimeField'
 import { showApiError } from '../../lib/form-errors'
 import { weekdayNames } from './opening-profiles.format'
-
-const linkButton =
-  'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline'
 
 type FormValues = z.input<typeof draftOpeningProfileSchema>
 
@@ -162,7 +159,7 @@ function DayFields({ form, index }: DayFieldsProps) {
                   // This button disappears, so the focus needs another place.
                   fieldset.current?.focus()
                 }}
-                className={`mt-9 ${linkButton}`}
+                className={`mt-9 ${textButton}`}
               >
                 Quitar
               </button>
@@ -174,7 +171,7 @@ function DayFields({ form, index }: DayFieldsProps) {
             <button
               type="button"
               onClick={() => append({ start: '', end: '' })}
-              className={linkButton}
+              className={textButton}
             >
               Agregar horario
               <span className="sr-only"> el {day}</span>
@@ -190,7 +187,7 @@ function DayFields({ form, index }: DayFieldsProps) {
                   })),
                 )
               }
-              className={linkButton}
+              className={textButton}
             >
               Copiar {weekdayNames[previous.weekday]}
               <span className="sr-only"> en {day}</span>

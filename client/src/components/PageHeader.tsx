@@ -17,7 +17,7 @@ export function PageHeader({ title, back, actions }: PageHeaderProps) {
       {back && (
         <Link
           to={back.to}
-          className="mb-2 inline-block text-sm text-brand hover:underline print:hidden"
+          className="mb-2 inline-block text-sm text-brand hover:underline pointer-coarse:-mt-3 pointer-coarse:mb-0 pointer-coarse:py-3.5 print:hidden"
         >
           ← {back.label}
         </Link>

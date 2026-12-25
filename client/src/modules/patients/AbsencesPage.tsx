@@ -6,6 +6,7 @@ import {
   type PatientAbsences,
 } from '@dental-clinic/shared'
 import { SelectField } from '../../components/fields'
+import { touchArea } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
@@ -104,14 +105,14 @@ function Absences({ absences }: { absences: PatientAbsences }) {
       <div className="min-w-0">
         <Link
           to={`/pacientes/${patient.id}`}
-          className="font-medium text-brand wrap-anywhere hover:underline"
+          className={`font-medium text-brand wrap-anywhere hover:underline ${touchArea}`}
         >
           {patient.lastName}, {patient.firstName}
         </Link>
-        <p className="tabular-nums">
+        <p className="tabular-nums pointer-coarse:mt-4">
           <a
             href={`tel:${patient.phone}`}
-            className="text-brand hover:underline"
+            className={`text-brand hover:underline ${touchArea}`}
           >
             {formatPhone(patient.phone)}
           </a>

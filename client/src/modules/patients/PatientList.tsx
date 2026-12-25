@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
+import { touchArea } from '../../components/button-styles'
 import { formatDocument } from '../../lib/format-document'
 import { formatPhone, formatPlan } from './patients.format'
 
@@ -34,7 +35,7 @@ export function PatientList({ patients }: { patients: Patient[] }) {
             >
               <Link
                 to={`/pacientes/${patient.id}`}
-                className="text-brand hover:underline"
+                className={`text-brand hover:underline ${touchArea}`}
               >
                 {patient.lastName}, {patient.firstName}
               </Link>
@@ -45,7 +46,7 @@ export function PatientList({ patients }: { patients: Patient[] }) {
             <td className="block tabular-nums md:table-cell md:whitespace-nowrap">
               <a
                 href={`tel:${patient.phone}`}
-                className="text-brand hover:underline"
+                className={`text-brand hover:underline ${touchArea}`}
               >
                 {formatPhone(patient.phone)}
               </a>

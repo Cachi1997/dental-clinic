@@ -9,6 +9,10 @@ type FieldInfo = {
   hideLabel?: boolean
 }
 
+// For the few controls that are not one of these fields.
+export const controlStyle =
+  'rounded-md border border-muted bg-surface px-3 py-2 aria-invalid:border-danger disabled:opacity-60 pointer-coarse:py-3'
+
 const describedBy = (id: string, error?: string, hint?: string) =>
   [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') ||
   undefined
@@ -27,8 +31,7 @@ const controlProps = (
   'aria-required': required,
   'aria-invalid': error ? true : undefined,
   'aria-describedby': describedBy(id, error, hint),
-  className:
-    'w-full rounded-md border border-muted bg-surface px-3 py-2 aria-invalid:border-danger disabled:opacity-60',
+  className: `w-full ${controlStyle}`,
 })
 
 function FieldLabel({
@@ -157,7 +160,7 @@ export function CheckboxField({
     <div>
       <label
         htmlFor={id}
-        className="inline-flex items-center gap-2 font-medium"
+        className="inline-flex items-center gap-2 font-medium pointer-coarse:gap-3 pointer-coarse:py-3"
       >
         <input
           {...input}
@@ -165,7 +168,7 @@ export function CheckboxField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, error, hint)}
-          className="size-4 accent-brand"
+          className="size-4 accent-brand pointer-coarse:size-6"
         />
         {label}
       </label>

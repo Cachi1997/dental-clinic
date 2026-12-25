@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { clinicDate, type Appointment } from '@dental-clinic/shared'
+import { touchArea } from '../../components/button-styles'
 import { formatPhone } from '../patients/patients.format'
 import { formatDay, formatTimeRange } from './appointments.format'
 import { scheduleUrl } from './schedule-url'
@@ -49,15 +50,15 @@ export function AffectedAppointments({
                 <li key={id} className="px-4 py-3">
                   <Link
                     to={scheduleUrl(date, { appointmentId: id })}
-                    className="inline-block font-medium text-brand underline first-letter:uppercase"
+                    className={`inline-block font-medium text-brand underline first-letter:uppercase ${touchArea}`}
                   >
                     {formatDay(date)}, {formatTimeRange(appointment)}
                   </Link>
-                  <p className="wrap-anywhere">
+                  <p className="wrap-anywhere pointer-coarse:mt-4">
                     {patient.lastName}, {patient.firstName} ·{' '}
                     <a
                       href={`tel:${patient.phone}`}
-                      className="text-brand underline"
+                      className={`text-brand underline ${touchArea}`}
                     >
                       {formatPhone(patient.phone)}
                     </a>

@@ -1,7 +1,5 @@
 import { useState } from 'react'
-
-const action =
-  'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline disabled:cursor-default disabled:opacity-60'
+import { textButton } from '../../components/button-styles'
 
 type VoidActionProps = {
   // Read aloud after 'Anular', to know which one it is.
@@ -25,7 +23,7 @@ export function VoidAction({ name, isPending, onConfirm }: VoidActionProps) {
             type="button"
             disabled={isPending}
             onClick={onConfirm}
-            className={action}
+            className={textButton}
           >
             Sí, anular
           </button>
@@ -35,7 +33,7 @@ export function VoidAction({ name, isPending, onConfirm }: VoidActionProps) {
             autoFocus
             disabled={isPending}
             onClick={() => setIsConfirming(false)}
-            className={action}
+            className={textButton}
           >
             No
           </button>
@@ -44,7 +42,7 @@ export function VoidAction({ name, isPending, onConfirm }: VoidActionProps) {
         <button
           type="button"
           onClick={() => setIsConfirming(true)}
-          className={action}
+          className={textButton}
         >
           Anular<span className="sr-only"> el pago de {name}</span>
         </button>

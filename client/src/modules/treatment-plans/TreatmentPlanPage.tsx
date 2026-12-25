@@ -5,7 +5,11 @@ import {
   type TreatmentPlan,
   type TreatmentPlanAnswer,
 } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import {
+  primaryButton,
+  secondaryButton,
+  touchArea,
+} from '../../components/button-styles'
 import { Letterhead } from '../../components/Letterhead'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
@@ -83,7 +87,7 @@ function Details({ plan }: { plan: TreatmentPlan }) {
         <Detail label="Paciente">
           <Link
             to={`/pacientes/${patient.id}`}
-            className="text-brand hover:underline print:text-ink"
+            className={`text-brand hover:underline print:text-ink ${touchArea}`}
           >
             {patient.lastName}, {patient.firstName}
           </Link>

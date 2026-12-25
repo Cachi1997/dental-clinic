@@ -51,7 +51,7 @@ export function PaymentItem({
         </p>
       )}
       <details className="mt-1 text-sm">
-        <summary className="w-fit cursor-pointer py-1 text-brand">
+        <summary className="w-fit cursor-pointer py-1 text-brand pointer-coarse:py-3">
           {countItems(items.length)}
         </summary>
         <ul className="mt-1 space-y-1">

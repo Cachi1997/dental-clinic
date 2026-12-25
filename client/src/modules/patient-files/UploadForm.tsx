@@ -10,7 +10,11 @@ import {
   today,
   type DraftPatientFile,
 } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import {
+  primaryButton,
+  secondaryButton,
+  textButton,
+} from '../../components/button-styles'
 import { SelectField, TextAreaField, TextField } from '../../components/fields'
 import { ApiError } from '../../lib/api'
 import { categoryLabels, fileProblem, formatSize } from './patient-files.format'
@@ -156,7 +160,7 @@ export function UploadForm({
                   type="button"
                   disabled={isUploading}
                   onClick={() => remove(key)}
-                  className="cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline disabled:cursor-default disabled:opacity-60"
+                  className={textButton}
                 >
                   Quitar<span className="sr-only"> {file.name}</span>
                 </button>

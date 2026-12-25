@@ -5,7 +5,7 @@ import {
   type Appointment,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
-import { primaryButton } from '../../components/button-styles'
+import { primaryButton, textButton } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { AffectedAppointments } from '../appointments/AffectedAppointments'
@@ -15,9 +15,6 @@ import {
   useCurrentBlocks,
   useDeleteScheduleBlock,
 } from './schedule-blocks.queries'
-
-const action =
-  'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline disabled:cursor-default disabled:opacity-60'
 
 export function ScheduleBlocksPage() {
   const blocks = useCurrentBlocks()
@@ -104,7 +101,7 @@ function BlockItem({ block, affected }: BlockItemProps) {
                 type="button"
                 disabled={isPending}
                 onClick={() => deleteBlock()}
-                className={action}
+                className={textButton}
               >
                 Sí, quitar
               </button>
@@ -114,7 +111,7 @@ function BlockItem({ block, affected }: BlockItemProps) {
                 autoFocus
                 disabled={isPending}
                 onClick={() => setIsConfirming(false)}
-                className={action}
+                className={textButton}
               >
                 No
               </button>
@@ -124,11 +121,11 @@ function BlockItem({ block, affected }: BlockItemProps) {
               <button
                 type="button"
                 onClick={() => setIsConfirming(true)}
-                className={action}
+                className={textButton}
               >
                 Quitar<span className="sr-only"> el bloqueo: {name}</span>
               </button>
-              <Link to={String(block.id)} className={action}>
+              <Link to={String(block.id)} className={textButton}>
                 Editar<span className="sr-only"> el bloqueo: {name}</span>
               </Link>
             </>

@@ -5,7 +5,7 @@ import {
   type InsurerClaim,
   type InsurerPayment,
 } from '@dental-clinic/shared'
-import { primaryButton } from '../../components/button-styles'
+import { primaryButton, touchArea } from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
@@ -165,7 +165,7 @@ function Work({ claim }: { claim: InsurerClaim }) {
     <>
       <Link
         to={`/presupuestos/${claim.treatmentPlanId}`}
-        className="font-medium text-brand hover:underline"
+        className={`font-medium text-brand hover:underline ${touchArea}`}
       >
         {patient.lastName}, {patient.firstName}
       </Link>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { primaryButton } from '../../components/button-styles'
+import { primaryButton, touchArea } from '../../components/button-styles'
 import {
   EditableList,
   EditableRow,
@@ -54,7 +54,7 @@ export function PlansSection({ insurerId }: { insurerId: number }) {
               <Link
                 to={`planes/${plan.id}`}
                 aria-label={`Coberturas del plan ${plan.code}`}
-                className="text-brand underline"
+                className={`text-brand underline ${touchArea}`}
               >
                 Coberturas
               </Link>

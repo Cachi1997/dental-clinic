@@ -8,6 +8,7 @@ import {
   weekOf,
 } from '@dental-clinic/shared'
 import { primaryButton, secondaryButton } from '../../components/button-styles'
+import { controlStyle } from '../../components/fields'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { useChairs } from '../chairs/chairs.queries'
@@ -85,7 +86,7 @@ export function SchedulePage() {
               setParams(scheduleParams(value, { isWeek }), { replace: true })
             }
           }}
-          className="rounded-md border border-muted bg-surface px-3 py-2"
+          className={controlStyle}
         />
         <p role="status" className="font-medium first-letter:uppercase">
           {isWeek ? formatDays(week[0], week[6]) : formatDay(date)}
@@ -99,7 +100,7 @@ export function SchedulePage() {
               key={String(week)}
               to={scheduleUrl(date, { isWeek: week })}
               aria-current={week === isWeek ? 'page' : undefined}
-              className="rounded-sm px-3 py-1 text-muted hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:font-medium aria-[current=page]:text-brand-dark"
+              className="rounded-sm px-3 py-1 pointer-coarse:px-4 pointer-coarse:py-2.5 text-muted hover:text-ink aria-[current=page]:bg-brand-soft aria-[current=page]:font-medium aria-[current=page]:text-brand-dark"
             >
               {week ? 'Semana' : 'Día'}
             </Link>

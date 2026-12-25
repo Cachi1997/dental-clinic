@@ -6,7 +6,11 @@ import {
   type Appointment,
   type AppointmentStatus,
 } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import {
+  primaryButton,
+  secondaryButton,
+  touchArea,
+} from '../../components/button-styles'
 import { SidePanel } from '../../components/SidePanel'
 import { AuditLink } from '../audit-logs/AuditLink'
 import { formatPhone } from '../patients/patients.format'
@@ -84,7 +88,10 @@ export function AppointmentPanel({
           </Detail>
         )}
         <Detail label="Teléfono">
-          <a href={`tel:${patient.phone}`} className="text-brand underline">
+          <a
+            href={`tel:${patient.phone}`}
+            className={`text-brand underline ${touchArea}`}
+          >
             {formatPhone(patient.phone)}
           </a>
         </Detail>

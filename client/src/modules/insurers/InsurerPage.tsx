@@ -1,5 +1,9 @@
 import { Link, useParams } from 'react-router'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import {
+  primaryButton,
+  secondaryButton,
+  touchArea,
+} from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatAgreement } from './insurers.format'
@@ -52,7 +56,7 @@ export function InsurerPage() {
             Teléfono:{' '}
             <a
               href={`tel:${insurer.phone}`}
-              className="text-brand hover:underline"
+              className={`text-brand hover:underline ${touchArea}`}
             >
               {insurer.phone}
             </a>

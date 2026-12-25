@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
-import { primaryButton, secondaryButton } from '../../components/button-styles'
+import {
+  primaryButton,
+  secondaryButton,
+  touchArea,
+} from '../../components/button-styles'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
@@ -113,13 +117,19 @@ function PatientDetails({ patient }: { patient: Patient }) {
       </Detail>
       {guardian && <Detail label="Responsable">{guardian}</Detail>}
       <Detail label="Teléfono">
-        <a href={`tel:${phone}`} className="text-brand hover:underline">
+        <a
+          href={`tel:${phone}`}
+          className={`text-brand hover:underline ${touchArea}`}
+        >
           {formatPhone(phone)}
         </a>
       </Detail>
       <Detail label="Email">
         {email && (
-          <a href={`mailto:${email}`} className="text-brand hover:underline">
+          <a
+            href={`mailto:${email}`}
+            className={`text-brand hover:underline ${touchArea}`}
+          >
             {email}
           </a>
         )}

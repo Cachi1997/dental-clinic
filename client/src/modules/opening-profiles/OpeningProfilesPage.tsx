@@ -6,7 +6,7 @@ import {
   type OpeningProfile,
   type Practitioner,
 } from '@dental-clinic/shared'
-import { primaryButton } from '../../components/button-styles'
+import { primaryButton, textButton } from '../../components/button-styles'
 import { SelectField } from '../../components/fields'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
@@ -18,9 +18,6 @@ import {
 } from './opening-profiles.queries'
 import { OutsideHoursNotice } from './OutsideHoursNotice'
 import { findOwner, OWNER_PARAM, ownerName } from './profile-owner'
-
-const action =
-  'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline disabled:cursor-default disabled:opacity-60'
 
 export function OpeningProfilesPage() {
   const [params, setParams] = useSearchParams()
@@ -138,7 +135,7 @@ function OwnerProfiles({ profiles, owner }: OwnerProfilesProps) {
                     onClick={() =>
                       setDefault({ id: profile.id, isDefault: true })
                     }
-                    className={action}
+                    className={textButton}
                   >
                     Usar por defecto
                     <span className="sr-only"> {profile.name}</span>
@@ -152,7 +149,7 @@ function OwnerProfiles({ profiles, owner }: OwnerProfilesProps) {
                     onClick={() =>
                       setDefault({ id: profile.id, isDefault: false })
                     }
-                    className={action}
+                    className={textButton}
                   >
                     Usar el del consultorio
                     <span className="sr-only"> en vez de {profile.name}</span>
@@ -163,11 +160,11 @@ function OwnerProfiles({ profiles, owner }: OwnerProfilesProps) {
                     ...(owner && { [OWNER_PARAM]: String(owner.id) }),
                     copiar: String(profile.id),
                   })}`}
-                  className={action}
+                  className={textButton}
                 >
                   Duplicar<span className="sr-only"> {profile.name}</span>
                 </Link>
-                <Link to={String(profile.id)} className={action}>
+                <Link to={String(profile.id)} className={textButton}>
                   Editar<span className="sr-only"> {profile.name}</span>
                 </Link>
               </div>

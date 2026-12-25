@@ -123,7 +123,7 @@ function PatientOptions({
               <button
                 type="button"
                 onClick={() => onChoose(patient)}
-                className="flex w-full cursor-pointer flex-wrap justify-between gap-x-4 px-3 py-2 text-left -outline-offset-2 hover:bg-canvas"
+                className="flex w-full cursor-pointer flex-wrap justify-between gap-x-4 px-3 py-2 text-left pointer-coarse:py-3 -outline-offset-2 hover:bg-canvas"
               >
                 <span className="font-medium wrap-anywhere">
                   {patient.lastName}, {patient.firstName}
