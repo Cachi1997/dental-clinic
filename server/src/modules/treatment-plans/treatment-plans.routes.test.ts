@@ -147,6 +147,26 @@ describe('POST /api/treatment-plans', () => {
     ])
   })
 
+  it('remembers which insurance covers it, if the patient changes', async () => {
+    const { id } = await createPlan()
+    await prisma.patient.update({
+      where: { id: 1 },
+      data: { insurancePlanId: null },
+    })
+    const items = await prisma.treatmentPlanItem.findMany({
+      where: { treatmentPlanId: id },
+      orderBy: { id: 'asc' },
+    })
+
+    // The last one is not covered.
+    expect(items.map(({ insurancePlanId }) => insurancePlanId)).toEqual([
+      1,
+      1,
+      1,
+      null,
+    ])
+  })
+
   it('ignores a price sent in the body', async () => {
     const plan = await createPlan({
       procedures: [{ procedureId: 1, quantity: 1, unitPrice: 1 }],
@@ -484,6 +504,7 @@ describe('GET /api/patients/:id/coverages', () => {
     )
 
     expect(insurancePlan).toEqual({
+      id: 1,
       code: '310',
       insurer: { name: 'OSDE', hasAgreement: true },
     })
@@ -505,6 +526,7 @@ describe('GET /api/patients/:id/coverages', () => {
     })
     expect((await getCoverages(1)).body).toEqual({
       insurancePlan: {
+        id: 1,
         code: '310',
         insurer: { name: 'OSDE', hasAgreement: false },
       },
@@ -534,6 +556,8 @@ describe('tables', () => {
     ['single_value', { coveragePercentage: 30, coverageAmount: 5000 }],
     ['percentage', { coveragePercentage: 101 }],
     ['amount', { coverageAmount: 0 }],
+    ['insurance_plan', { coverageAmount: 5000, insurancePlanId: null }],
+    ['insurance_plan', {}],
   ])('check the %s of an item', async (name, wrong) => {
     const { id } = await createPlan()
 
@@ -543,6 +567,7 @@ describe('tables', () => {
           treatmentPlanId: id,
           procedureId: 1,
           unitPrice: 1000,
+          insurancePlanId: name === 'price' ? null : 1,
           ...wrong,
         },
       }),

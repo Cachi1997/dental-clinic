@@ -15,6 +15,9 @@ const asPlan = (body: unknown) => treatmentPlanSchema.parse(body)
 
 // Plan 1 is approved. The patient pays $ 30.000 of $ 35.000.
 beforeEach(async () => {
+  await prisma.insurer.create({
+    data: { name: 'OSDE', insurancePlans: { create: { code: '310' } } },
+  })
   await prisma.patient.create({
     data: {
       firstName: 'Ana',
@@ -44,7 +47,12 @@ beforeEach(async () => {
       status: 'APPROVED',
       approvedOn: new Date(today()),
       items: {
-        create: { procedureId: 1, unitPrice: 35000, coverageAmount: 5000 },
+        create: {
+          procedureId: 1,
+          unitPrice: 35000,
+          coverageAmount: 5000,
+          insurancePlanId: 1,
+        },
       },
     },
   })

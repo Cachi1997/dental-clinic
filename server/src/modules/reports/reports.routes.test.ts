@@ -30,6 +30,9 @@ beforeEach(async () => {
     where: { id: 1 },
     data: { role: 'PRACTITIONER', practitionerId: 1 },
   })
+  await prisma.insurer.create({
+    data: { name: 'OSDE', insurancePlans: { create: { code: '310' } } },
+  })
   await prisma.chair.create({ data: { number: 1 } })
   await prisma.procedure.createMany({
     data: [
@@ -76,6 +79,7 @@ const createPlan = ({
           procedureId,
           unitPrice: procedureId === 1 ? 48000 : 20000,
           coveragePercentage: percentage,
+          insurancePlanId: percentage === undefined ? null : 1,
           performedOn: performedOn && day(performedOn),
         })),
       },

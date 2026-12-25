@@ -120,12 +120,12 @@ const findSources = async (patientId: number, chosen: ProcedureQuantity[]) => {
 
 type Sources = NonNullable<Awaited<ReturnType<typeof findSources>>>
 
-// The prices and the coverages are copied here, once. Later changes to the
+// The prices, the coverages and who pays them are copied here, once. Later changes to the
 // catalogue, to the plan or to the insurance of the patient do not reach the
 // items that already exist.
 const buildItems = (
   chosen: ProcedureQuantity[],
-  { procedures, coverages }: Sources,
+  { procedures, coverages, insurancePlan }: Sources,
 ) => {
   const items = []
   for (const { procedureId, quantity } of chosen) {
@@ -142,6 +142,7 @@ const buildItems = (
         unitPrice: procedure.price,
         coveragePercentage: coverage?.coveragePercentage ?? null,
         coverageAmount: coverage?.coverageAmount ?? null,
+        insurancePlanId: (coverage && insurancePlan?.id) ?? null,
       })
     }
   }

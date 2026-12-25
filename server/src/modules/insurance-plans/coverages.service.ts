@@ -96,7 +96,7 @@ export const findPatientCoverages = async (
 
   const { insurancePlan: plan } = patient
   return {
-    insurancePlan: plan && { code: plan.code, insurer: plan.insurer },
+    insurancePlan: plan,
     coverages: plan?.insurer.hasAgreement ? await readCoverages(plan.id) : [],
   }
 }

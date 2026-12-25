@@ -134,9 +134,10 @@ model InsurancePlan {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  insurer   Insurer    @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insurer   Insurer             @relation(fields: [insurerId], references: [id], onDelete: Restrict)
   patients  Patient[]
   coverages Coverage[]
+  items     TreatmentPlanItem[]
 
   @@unique([insurerId, code])
   @@map("insurance_plans")
@@ -355,14 +356,18 @@ model TreatmentPlanItem {
   unitPrice          Decimal   @map("unit_price") @db.Decimal(12, 2)
   coveragePercentage Decimal?  @map("coverage_percentage") @db.Decimal(5, 2)
   coverageAmount     Decimal?  @map("coverage_amount") @db.Decimal(12, 2)
+  // The one that covers it. The patient can change to another one later.
+  insurancePlanId    Int?      @map("insurance_plan_id")
   performedOn        DateTime? @map("performed_on") @db.Date
 
   treatmentPlan TreatmentPlan  @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
   procedure     Procedure      @relation(fields: [procedureId], references: [id], onDelete: Restrict)
+  insurancePlan InsurancePlan? @relation(fields: [insurancePlanId], references: [id], onDelete: Restrict)
   clinicalNotes ClinicalNote[]
 
   @@index([treatmentPlanId])
   @@index([procedureId])
+  @@index([insurancePlanId])
   @@map("treatment_plan_items")
 }
 

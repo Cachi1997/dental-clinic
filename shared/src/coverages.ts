@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { idSchema } from './common'
 import { priceSchema, procedureSchema } from './procedures'
 
 const INVALID_PERCENTAGE = 'El porcentaje tiene que ser entre 0 y 100'
@@ -52,6 +53,7 @@ export const coverageSchema = z.object({
 export const patientCoveragesSchema = z.object({
   insurancePlan: z
     .object({
+      id: idSchema,
       code: z.string(),
       insurer: z.object({ name: z.string(), hasAgreement: z.boolean() }),
     })

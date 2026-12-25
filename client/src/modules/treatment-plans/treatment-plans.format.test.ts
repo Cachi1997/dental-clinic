@@ -88,6 +88,6 @@ it.each([
   const insurancePlan =
     hasAgreement === null
       ? null
-      : { code: '310', insurer: { name: 'OSDE', hasAgreement } }
+      : { id: 1, code: '310', insurer: { name: 'OSDE', hasAgreement } }
   expect(describeCoverage({ insurancePlan, coverages: [] })).toBe(text)
 })
