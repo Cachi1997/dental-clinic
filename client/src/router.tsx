@@ -17,6 +17,7 @@ import { NewInsurerPage } from './modules/insurers/NewInsurerPage'
 import { EditOpeningProfilePage } from './modules/opening-profiles/EditOpeningProfilePage'
 import { NewOpeningProfilePage } from './modules/opening-profiles/NewOpeningProfilePage'
 import { OpeningProfilesPage } from './modules/opening-profiles/OpeningProfilesPage'
+import { OdontogramPage } from './modules/odontogram/OdontogramPage'
 import { SingleVisitPage } from './modules/payments/SingleVisitPage'
 import { AbsencesPage } from './modules/patients/AbsencesPage'
 import { EditPatientPage } from './modules/patients/EditPatientPage'
@@ -59,6 +60,10 @@ export const router = createBrowserRouter([
           {
             path: 'pacientes/:patientId/historia',
             element: <ClinicalHistoryPage />,
+          },
+          {
+            path: 'pacientes/:patientId/odontograma',
+            element: <OdontogramPage />,
           },
           { path: 'presupuestos', element: <TreatmentPlansPage /> },
           { path: 'presupuestos/consulta', element: <SingleVisitPage /> },

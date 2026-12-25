@@ -46,9 +46,14 @@ export function PatientPage() {
         actions={
           <div className="flex flex-wrap gap-3">
             {session?.user?.role === 'PRACTITIONER' && (
-              <Link to="historia" className={primaryButton}>
-                Historia clínica
-              </Link>
+              <>
+                <Link to="odontograma" className={primaryButton}>
+                  Odontograma
+                </Link>
+                <Link to="historia" className={primaryButton}>
+                  Historia clínica
+                </Link>
+              </>
             )}
             <Link to="editar" className={secondaryButton}>
               Editar

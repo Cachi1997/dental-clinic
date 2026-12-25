@@ -18,7 +18,8 @@ clinical notes, treatment plans and payments.
 > clinic (`client/src/lib/clinic.ts`). The patient pays an approved plan in
 > parts, and the balance is always up to date. A single visit is charged in one
 > step. Practitioners write the clinical notes of each patient, which are never
-> changed: a correction is another note, with its reason. Every other change is
+> changed: a correction is another note, with its reason. They also mark the state
+> of each tooth in a chart, which keeps every mark before. Every other change is
 > stored in `audit_logs` by the triggers of the database, with who made it.
 
 ## Tech stack
