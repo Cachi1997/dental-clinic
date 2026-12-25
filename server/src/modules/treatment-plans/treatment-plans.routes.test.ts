@@ -3,6 +3,7 @@ import request from 'supertest'
 import {
   patientCoveragesSchema,
   planBalance,
+  totalDebt,
   today,
   treatmentPlanSchema,
 } from '@dental-clinic/shared'
@@ -113,6 +114,7 @@ describe('POST /api/treatment-plans', () => {
       approvedOn: null,
       rejectedOn: null,
       completedOn: null,
+      voidedOn: null,
       patient: { id: 1, firstName: 'Ana', lastName: 'Pérez' },
       practitioner: {
         id: 1,
@@ -356,6 +358,24 @@ describe('POST /api/treatment-plans/single-visits', () => {
     expect(planBalance(plan).due).toBe(0)
   })
 
+  it('can be voided, with its payment', async () => {
+    const { id } = asPlan((await charge()).body)
+    const putVoid = () => request(app).put(`${URL}/${id}/void`)
+
+    const response = await putVoid()
+    const plan = asPlan(response.body)
+
+    expect(response.status).toBe(200)
+    expect(plan).toMatchObject({
+      status: 'VOIDED',
+      voidedOn: today(),
+      payments: [{ amount: 33600, voidedOn: today() }],
+    })
+    expect(totalDebt([plan])).toBe(0)
+    expect((await putVoid()).body).toEqual(plan)
+    expect((await putStatus(id, 'PENDING')).status).toBe(409)
+  })
+
   it('does not charge if the price is not what the screen said', async () => {
     await prisma.procedure.update({ where: { id: 1 }, data: { price: 50000 } })
 
@@ -440,6 +460,18 @@ describe('PUT /api/treatment-plans/:id/status', () => {
   })
 })
 
+it.each([
+  [1, 409],
+  [99, 404],
+  ['abc', 404],
+])('does not void the plan %s if it is not completed', async (id, status) => {
+  await createPlan()
+
+  const response = await request(app).put(`${URL}/${id}/void`)
+
+  expect(response.status).toBe(status)
+})
+
 describe('GET /api/patients/:id/coverages', () => {
   const getCoverages = async (id: number | string) => {
     const response = await request(app).get(`/api/patients/${id}/coverages`)
@@ -486,7 +518,7 @@ describe('GET /api/patients/:id/coverages', () => {
 })
 
 describe('tables', () => {
-  it.each(['APPROVED', 'REJECTED', 'COMPLETED'] as const)(
+  it.each(['APPROVED', 'REJECTED', 'COMPLETED', 'VOIDED'] as const)(
     'require the date of a plan that is %s',
     async (status) => {
       const { id } = await createPlan()

@@ -15,6 +15,7 @@ export const statusLabels: Record<TreatmentPlanStatus, string> = {
   APPROVED: 'Aprobado',
   REJECTED: 'Rechazado',
   COMPLETED: 'Finalizado',
+  VOIDED: 'Anulado',
 }
 
 export type PlanLine = CoverageValues & {

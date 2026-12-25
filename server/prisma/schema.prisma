@@ -30,6 +30,7 @@ enum TreatmentPlanStatus {
   APPROVED
   REJECTED
   COMPLETED
+  VOIDED
 
   @@map("treatment_plan_status")
 }
@@ -275,6 +276,7 @@ model TreatmentPlan {
   approvedOn     DateTime?           @map("approved_on") @db.Date
   rejectedOn     DateTime?           @map("rejected_on") @db.Date
   completedOn    DateTime?           @map("completed_on") @db.Date
+  voidedOn       DateTime?           @map("voided_on") @db.Date
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 

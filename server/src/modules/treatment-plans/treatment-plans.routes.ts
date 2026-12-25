@@ -13,6 +13,7 @@ import {
   findTreatmentPlan,
   listTreatmentPlans,
   reviseTreatmentPlan,
+  voidTreatmentPlan,
   type TreatmentPlanFailure,
 } from './treatment-plans.service'
 
@@ -43,6 +44,11 @@ const sendFailure = (
     case 'has_payments':
       res.status(409).json({
         message: 'El presupuesto tiene pagos. Anulalos antes de cambiarlo',
+      })
+      return
+    case 'not_completed':
+      res.status(409).json({
+        message: 'Solo se puede anular un presupuesto finalizado',
       })
       return
     case 'amount_changed':
@@ -150,6 +156,21 @@ treatmentPlansRouter.put('/:id', async (req, res) => {
   }
 
   const result = await reviseTreatmentPlan(id, data)
+  if (!result.ok) {
+    sendFailure(res, result.reason)
+    return
+  }
+  res.json(result.treatmentPlan)
+})
+
+treatmentPlansRouter.put('/:id/void', async (req, res) => {
+  const id = parseId(req.params.id)
+  if (id === null) {
+    res.status(404).json(NOT_FOUND)
+    return
+  }
+
+  const result = await voidTreatmentPlan(id)
   if (!result.ok) {
     sendFailure(res, result.reason)
     return

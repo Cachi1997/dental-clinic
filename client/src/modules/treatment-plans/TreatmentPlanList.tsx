@@ -69,6 +69,8 @@ export function TreatmentPlanList({
 
 // What is left to pay once the patient accepts, and the whole price before.
 function Amount({ plan }: { plan: TreatmentPlan }) {
+  if (plan.status === 'VOIDED') return null
+
   const isOwed = hasDebt(plan)
   const amount = isOwed ? planBalance(plan).due : planTotals(plan.items).patient
   if (isOwed && amount === 0) {

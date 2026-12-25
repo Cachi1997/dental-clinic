@@ -102,6 +102,7 @@ it('counts the debt only of the plans that were accepted', () => {
     totalDebt([
       plan('PENDING', []),
       plan('REJECTED', []),
+      plan('VOIDED', []),
       plan('APPROVED', [40000]),
       plan('COMPLETED', [30000]),
     ]),

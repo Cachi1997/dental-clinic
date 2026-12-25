@@ -60,6 +60,15 @@ export const useReviseTreatmentPlan = (id: number) =>
     onSuccess: useInvalidateTreatmentPlans(),
   })
 
+export const useVoidTreatmentPlan = (id: number) =>
+  useMutation({
+    mutationFn: () =>
+      request(`/treatment-plans/${id}/void`, treatmentPlanSchema, {
+        method: 'PUT',
+      }),
+    onSettled: useInvalidateTreatmentPlans(),
+  })
+
 export const useAnswerTreatmentPlan = (id: number) =>
   useMutation({
     mutationFn: (status: TreatmentPlanAnswer) =>

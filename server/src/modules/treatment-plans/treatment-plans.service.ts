@@ -20,6 +20,7 @@ export type TreatmentPlanFailure =
   | 'not_pending'
   | 'has_payments'
   | 'amount_changed'
+  | 'not_completed'
   | 'patient_not_found'
   | 'practitioner_not_found'
   | 'practitioner_inactive'
@@ -56,6 +57,7 @@ const toTreatmentPlan = (row: TreatmentPlanRow): TreatmentPlan => ({
   approvedOn: toDay(row.approvedOn),
   rejectedOn: toDay(row.rejectedOn),
   completedOn: toDay(row.completedOn),
+  voidedOn: toDay(row.voidedOn),
   patient: row.patient,
   practitioner: row.practitioner,
   items: row.items.map((item) => ({
@@ -285,7 +287,7 @@ export const answerTreatmentPlan = (
 
     const isAllowed =
       status === 'PENDING'
-        ? plan.status !== 'COMPLETED'
+        ? plan.status === 'APPROVED' || plan.status === 'REJECTED'
         : plan.status === 'PENDING'
     if (!isAllowed) return { ok: false, reason: 'already_answered' }
     // A pending plan can be corrected, and it could end up costing less than
@@ -299,6 +301,35 @@ export const answerTreatmentPlan = (
         status,
         approvedOn: status === 'APPROVED' ? now : null,
         rejectedOn: status === 'REJECTED' ? now : null,
+      },
+      include: withDetails,
+    })
+    return { ok: true, treatmentPlan: toTreatmentPlan(row) }
+  })
+
+// For a visit charged by mistake, such as to another patient. Its payments are
+// voided too, so nobody owes anything.
+export const voidTreatmentPlan = (
+  id: number,
+): Promise<SaveTreatmentPlanResult> =>
+  prisma.$transaction(async (tx) => {
+    await lockTreatmentPlan(tx, id)
+    const plan = await findTreatmentPlan(id, tx)
+    if (!plan) return { ok: false, reason: 'not_found' }
+    if (plan.status === 'VOIDED') return { ok: true, treatmentPlan: plan }
+    if (plan.status !== 'COMPLETED') {
+      return { ok: false, reason: 'not_completed' }
+    }
+
+    const now = new Date(today())
+    const row = await tx.treatmentPlan.update({
+      where: { id },
+      data: {
+        status: 'VOIDED',
+        voidedOn: now,
+        payments: {
+          updateMany: { where: { voidedOn: null }, data: { voidedOn: now } },
+        },
       },
       include: withDetails,
     })

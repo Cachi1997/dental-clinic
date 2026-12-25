@@ -16,6 +16,8 @@ export const treatmentPlanStatuses = [
   'APPROVED',
   'REJECTED',
   'COMPLETED',
+  // Charged by mistake: it stays on record, but nothing is owed for it.
+  'VOIDED',
 ] as const
 
 export type TreatmentPlanStatus = (typeof treatmentPlanStatuses)[number]
@@ -58,6 +60,7 @@ export const treatmentPlanSchema = z.object({
   approvedOn: dateSchema.nullable(),
   rejectedOn: dateSchema.nullable(),
   completedOn: dateSchema.nullable(),
+  voidedOn: dateSchema.nullable(),
   patient: patientSchema.pick({ id: true, firstName: true, lastName: true }),
   practitioner: practitionerSchema.pick({
     id: true,

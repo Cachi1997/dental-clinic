@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   planBalance,
@@ -16,6 +16,7 @@ import { statusLabels, toPlanLine } from './treatment-plans.format'
 import {
   useAnswerTreatmentPlan,
   useTreatmentPlan,
+  useVoidTreatmentPlan,
 } from './treatment-plans.queries'
 
 export function TreatmentPlanPage() {
@@ -68,7 +69,11 @@ export function TreatmentPlanPage() {
 function Details({ plan }: { plan: TreatmentPlan }) {
   const { patient, practitioner, items } = plan
   const statusRef = useRef<HTMLElement>(null)
-  const answeredOn = plan.completedOn ?? plan.approvedOn ?? plan.rejectedOn
+  const answeredOn =
+    plan.voidedOn ?? plan.completedOn ?? plan.approvedOn ?? plan.rejectedOn
+
+  // The button that had the focus disappears.
+  const focusStatus = () => statusRef.current?.focus()
 
   return (
     <div className="space-y-6">
@@ -90,7 +95,11 @@ function Details({ plan }: { plan: TreatmentPlan }) {
           )}
         </Detail>
         <Detail label="Fecha">{formatDate(plan.createdOn)}</Detail>
-        <Detail label="Estado" className="print:hidden">
+        <Detail
+          label="Estado"
+          // On paper it only matters that it is not valid.
+          className={plan.status === 'VOIDED' ? undefined : 'print:hidden'}
+        >
           <span ref={statusRef} role="status" tabIndex={-1}>
             {statusLabels[plan.status]}
             {answeredOn && ` el ${formatDate(answeredOn)}`}
@@ -105,12 +114,12 @@ function Details({ plan }: { plan: TreatmentPlan }) {
         </p>
       </div>
       <PaymentsSection plan={plan} />
-      {plan.status !== 'COMPLETED' && (
-        <Answer
-          plan={plan}
-          // The button disappears, so the focus needs another place.
-          onAnswer={() => statusRef.current?.focus()}
-        />
+      {plan.status === 'COMPLETED' ? (
+        <VoidPlan id={plan.id} onVoided={focusStatus} />
+      ) : (
+        plan.status !== 'VOIDED' && (
+          <Answer plan={plan} onAnswer={focusStatus} />
+        )
       )}
     </div>
   )
@@ -160,6 +169,58 @@ function Answer({
           button('PENDING', 'Volver a pendiente')
         )}
       </div>
+      {error && (
+        <p role="alert" className="mt-3 text-danger">
+          {error.message}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// For a visit that was charged by mistake.
+function VoidPlan({ id, onVoided }: { id: number; onVoided: () => void }) {
+  const [isConfirming, setIsConfirming] = useState(false)
+  const { mutate: voidPlan, error, isPending } = useVoidTreatmentPlan(id)
+
+  return (
+    <div className="print:hidden">
+      {isConfirming ? (
+        <div className="space-y-3">
+          <p>
+            ¿Anular este presupuesto y sus pagos? El paciente no va a deber nada
+            por él. No se puede deshacer.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => voidPlan(undefined, { onSuccess: onVoided })}
+              className={secondaryButton}
+            >
+              Sí, anular
+            </button>
+            <button
+              type="button"
+              // The button that had the focus is gone.
+              autoFocus
+              disabled={isPending}
+              onClick={() => setIsConfirming(false)}
+              className={secondaryButton}
+            >
+              No
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsConfirming(true)}
+          className={secondaryButton}
+        >
+          Anular presupuesto
+        </button>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-danger">
           {error.message}
