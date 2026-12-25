@@ -32,6 +32,7 @@ export class ApiError extends Error {
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  // Anything goes as JSON, except a FormData, which can have files.
   body?: unknown
 }
 
@@ -54,12 +55,14 @@ export const request = async <T>(
   schema: z.ZodType<T>,
   { method = 'GET', body }: RequestOptions = {},
 ): Promise<T> => {
+  const isJson = body !== undefined && !(body instanceof FormData)
+
   // fetch only rejects when there is no response: a 404 or a 500 resolves.
   const response = await fetch(`/api${path}`, {
     method,
-    headers:
-      body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    // The browser writes the type of a form, because it includes a separator.
+    headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
+    body: isJson ? JSON.stringify(body) : body,
   }).catch(() => {
     throw new ApiError(0, CONNECTION_ERROR)
   })

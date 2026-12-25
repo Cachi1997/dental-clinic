@@ -53,6 +53,19 @@ describe('request', () => {
     })
   })
 
+  it('sends a form as it is', async () => {
+    const fetchMock = mockFetch(Response.json({ id: 1 }, { status: 201 }))
+    const body = new FormData()
+
+    await request('/items', itemSchema, { method: 'POST', body })
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/items', {
+      method: 'POST',
+      headers: undefined,
+      body,
+    })
+  })
+
   it('keeps the message of a 404 or a 409', async () => {
     mockFetch(
       Response.json({ message: 'Paciente no encontrado' }, { status: 404 }),

@@ -53,6 +53,9 @@ export function PatientPage() {
                 <Link to="historia" className={primaryButton}>
                   Historia clínica
                 </Link>
+                <Link to="archivos" className={primaryButton}>
+                  Archivos
+                </Link>
               </>
             )}
             <Link to="editar" className={secondaryButton}>

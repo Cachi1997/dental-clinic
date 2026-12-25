@@ -18,6 +18,7 @@ import { EditOpeningProfilePage } from './modules/opening-profiles/EditOpeningPr
 import { NewOpeningProfilePage } from './modules/opening-profiles/NewOpeningProfilePage'
 import { OpeningProfilesPage } from './modules/opening-profiles/OpeningProfilesPage'
 import { OdontogramPage } from './modules/odontogram/OdontogramPage'
+import { FilesPage } from './modules/patient-files/FilesPage'
 import { SingleVisitPage } from './modules/payments/SingleVisitPage'
 import { AbsencesPage } from './modules/patients/AbsencesPage'
 import { EditPatientPage } from './modules/patients/EditPatientPage'
@@ -67,6 +68,7 @@ export const router = createBrowserRouter([
             path: 'pacientes/:patientId/odontograma',
             element: <OdontogramPage />,
           },
+          { path: 'pacientes/:patientId/archivos', element: <FilesPage /> },
           { path: 'presupuestos', element: <TreatmentPlansPage /> },
           { path: 'presupuestos/consulta', element: <SingleVisitPage /> },
           { path: 'presupuestos/nuevo', element: <NewTreatmentPlanPage /> },
