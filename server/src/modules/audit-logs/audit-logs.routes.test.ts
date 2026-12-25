@@ -173,6 +173,7 @@ describe('what is stored', () => {
       '_prisma_migrations',
       'audit_logs',
       'clinical_notes',
+      'patient_file_contents',
       'sessions',
       'teeth',
       'tooth_records',

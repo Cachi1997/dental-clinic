@@ -13,6 +13,7 @@ import { clinicalNotesRouter } from './modules/clinical-notes/clinical-notes.rou
 import { insurersRouter } from './modules/insurers/insurers.routes'
 import { plansRouter } from './modules/insurance-plans/insurance-plans.routes'
 import { openingProfilesRouter } from './modules/opening-profiles/opening-profiles.routes'
+import { patientFilesRouter } from './modules/patient-files/patient-files.routes'
 import { patientsRouter } from './modules/patients/patients.routes'
 import { paymentsRouter } from './modules/payments/payments.routes'
 import { practitionersRouter } from './modules/practitioners/practitioners.routes'
@@ -58,6 +59,11 @@ app.use(
   '/api/patients/:patientId/tooth-records',
   requirePractitioner,
   toothRecordsRouter,
+)
+app.use(
+  '/api/patients/:patientId/files',
+  requirePractitioner,
+  patientFilesRouter,
 )
 app.use('/api/practitioners', practitionersRouter)
 app.use('/api/chairs', chairsRouter)

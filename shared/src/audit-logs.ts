@@ -4,6 +4,7 @@ import { userSchema } from './users'
 
 export const auditTables = [
   'patients',
+  'patient_files',
   'appointments',
   'appointment_procedures',
   'treatment_plans',

@@ -78,6 +78,15 @@ enum SurfaceCondition {
   @@map("surface_condition")
 }
 
+enum FileCategory {
+  RADIOGRAPH
+  PHOTO
+  CONSENT
+  OTHER
+
+  @@map("file_category")
+}
+
 enum Role {
   PRACTITIONER
   RECEPTIONIST
@@ -108,6 +117,7 @@ model Patient {
   appointments   Appointment[]
   clinicalNotes  ClinicalNote[]
   toothRecords   ToothRecord[]
+  files          PatientFile[]
   treatmentPlans TreatmentPlan[]
 
   @@unique([documentType, documentNumber])
@@ -181,6 +191,7 @@ model Practitioner {
   user            User?
   clinicalNotes   ClinicalNote[]
   toothRecords    ToothRecord[]
+  patientFiles    PatientFile[]
 
   @@unique([documentType, documentNumber])
   @@map("practitioners")
@@ -467,6 +478,42 @@ model ToothRecord {
 
   @@index([patientId])
   @@map("tooth_records")
+}
+
+// A radiograph, a photo or a signed paper. The migration adds a trigger that only
+// lets it be voided.
+model PatientFile {
+  id             Int          @id @default(autoincrement())
+  patientId      Int          @map("patient_id")
+  practitionerId Int          @map("practitioner_id")
+  category       FileCategory
+  takenOn        DateTime     @map("taken_on") @db.Date
+  description    String?
+  // The one that it had in the computer.
+  name           String
+  mimeType       String       @map("mime_type")
+  sizeBytes      Int          @map("size_bytes")
+  uploadedAt     DateTime     @default(now()) @map("uploaded_at") @db.Timestamptz
+  voidedOn       DateTime?    @map("voided_on") @db.Date
+  voidReason     String?      @map("void_reason")
+
+  patient      Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner Practitioner        @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  content      PatientFileContent?
+
+  @@index([patientId])
+  @@map("patient_files")
+}
+
+// Apart, so that listing the files does not read megabytes. In the database and
+// not in a folder, so that one backup has everything.
+model PatientFileContent {
+  fileId  Int   @id @map("file_id")
+  content Bytes
+
+  file PatientFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@map("patient_file_contents")
 }
 
 // Every change of the other tables. The triggers that the migration adds write

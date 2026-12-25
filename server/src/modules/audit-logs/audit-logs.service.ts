@@ -9,6 +9,7 @@ const PAGE_SIZE = 50
 
 // The tables whose rows belong to a record of another one, and have its id.
 const parts: Partial<Record<AuditTable, AuditTable[]>> = {
+  patients: ['patient_files'],
   appointments: ['appointment_procedures'],
   treatment_plans: ['treatment_plan_items', 'payments'],
   opening_profiles: ['opening_ranges'],

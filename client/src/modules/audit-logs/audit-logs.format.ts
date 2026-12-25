@@ -15,6 +15,7 @@ import { statusLabels as appointmentStatuses } from '../appointments/appointment
 import { weekdayNames } from '../opening-profiles/opening-profiles.format'
 import { methodLabels } from '../payments/payments.format'
 import { statusLabels as planStatuses } from '../treatment-plans/treatment-plans.format'
+import { categoryLabels } from '../patient-files/patient-files.format'
 import { roleLabels } from '../users/users.format'
 
 type Names = AuditPage['names']
@@ -24,6 +25,7 @@ export const tableLabels: Record<AuditTable, string> = {
   appointments: 'Turno',
   appointment_procedures: 'Prestación del turno',
   patients: 'Paciente',
+  patient_files: 'Archivo',
   treatment_plans: 'Presupuesto',
   treatment_plan_items: 'Prestación del presupuesto',
   payments: 'Pago del presupuesto',
@@ -52,6 +54,7 @@ const columnLabels: Record<string, string> = {
   amount: 'Monto',
   approved_on: 'Aprobado el',
   birth_date: 'Fecha de nacimiento',
+  category: 'Qué es',
   chair_id: 'Sillón',
   code: 'Código',
   completed_on: 'Finalizado el',
@@ -96,8 +99,11 @@ const columnLabels: Record<string, string> = {
   starts_at: 'Empieza',
   starts_on: 'Desde el',
   status: 'Estado',
+  taken_on: 'Fecha del archivo',
   unit_price: 'Precio',
+  uploaded_at: 'Subido el',
   username: 'Usuario',
+  void_reason: 'Motivo de la anulación',
   voided_on: 'Anulado el',
   weekday: 'Día',
 }
@@ -108,9 +114,12 @@ const hidden = new Set([
   'treatment_plan_id',
   'appointment_id',
   'profile_id',
+  'mime_type',
+  'size_bytes',
 ])
 
 const codeLabels: Record<string, Record<string, string>> = {
+  category: categoryLabels,
   document_type: documentLabels,
   method: methodLabels,
   role: roleLabels,
