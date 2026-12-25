@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { teeth, type ToothRecord } from '@dental-clinic/shared'
 import {
+  dentitionToShow,
   describeTooth,
+  examsOf,
   healthySurfaces,
   latestRecords,
   pastDays,
@@ -144,5 +146,51 @@ describe('describeTooth', () => {
     ],
   ])('says how it is', (state, expected) => {
     expect(describeTooth(26, state)).toBe(expected)
+  })
+})
+
+describe('on paper', () => {
+  const mark = (
+    id: number,
+    toothCode: number,
+    recordedAt: string,
+    practitionerId = 1,
+  ): ToothRecord => ({
+    id,
+    toothCode,
+    recordedAt,
+    condition: 'NATURAL',
+    surfaces: healthySurfaces,
+    notes: null,
+    practitioner: { id: practitionerId, firstName: 'Laura', lastName: 'G' },
+  })
+
+  it.each([
+    ['an adult', '1990-05-20', [16], 'PERMANENT'],
+    ['an adult with a primary tooth', '1990-05-20', [16, 55], 'BOTH'],
+    ['a small child', '2024-05-20', [55], 'PRIMARY'],
+    ['a child', '2018-05-20', [55], 'BOTH'],
+  ])('shows every marked tooth of %s', (_, birthDate, codes, expected) => {
+    const records = codes.map((code, index) =>
+      mark(index, code, '2027-01-07T13:00:00.000Z'),
+    )
+
+    expect(dentitionToShow(birthDate, '2027-01-07', records)).toBe(expected)
+  })
+
+  it('groups the marks by day and practitioner, from the first one', () => {
+    const exams = examsOf([
+      mark(4, 16, '2027-02-01T13:00:00.000Z'),
+      // At 22:00 of the 7th.
+      mark(3, 18, '2027-01-08T01:00:00.000Z'),
+      mark(2, 17, '2027-01-07T14:00:00.000Z', 2),
+      mark(1, 16, '2027-01-07T13:00:00.000Z'),
+    ])
+
+    expect(exams.map((exam) => exam.map(({ id }) => id))).toEqual([
+      [1, 3],
+      [2],
+      [4],
+    ])
   })
 })

@@ -1,5 +1,6 @@
 import {
   clinicDate,
+  teeth,
   toothSurfaces,
   type Dentition,
   type SurfaceCondition,
@@ -112,6 +113,31 @@ export const usualDentition = (
 ): DentitionView => {
   if (birthDate === null || today >= birthday(birthDate, 13)) return 'PERMANENT'
   return today >= birthday(birthDate, 6) ? 'BOTH' : 'PRIMARY'
+}
+
+// The usual ones, or all of them when there are marks in others.
+export const dentitionToShow = (
+  birthDate: string | null,
+  today: string,
+  records: ToothRecord[],
+): DentitionView => {
+  const usual = usualDentition(birthDate, today)
+  const fits = records.every(
+    ({ toothCode }) =>
+      teeth.find(({ code }) => code === toothCode)?.dentition === usual,
+  )
+  return fits ? usual : 'BOTH'
+}
+
+// What each practitioner marked in each day, from the first one.
+export const examsOf = (records: ToothRecord[]) => {
+  const exams = new Map<string, ToothRecord[]>()
+  // The API sends the last record first.
+  for (const record of records.toReversed()) {
+    const key = `${clinicDate(record.recordedAt)} ${record.practitioner.id}`
+    exams.set(key, [...(exams.get(key) ?? []), record])
+  }
+  return [...exams.values()]
 }
 
 // How each tooth is now. The API sends the last record first.

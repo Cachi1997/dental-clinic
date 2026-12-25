@@ -11,6 +11,11 @@ import { formatDate } from '../../lib/format-date'
 export const formatMoment = (moment: string) =>
   `${formatDate(clinicDate(moment))} a las ${clinicTime(moment)}`
 
+export const nameOf = ({
+  practitioner,
+}: Pick<ClinicalNoteVersion, 'practitioner'>) =>
+  `${practitioner.firstName} ${practitioner.lastName}`
+
 // '26 · Primer molar superior izquierdo'
 export const formatTooth = (code: number) => {
   const tooth = teeth.find((item) => item.code === code)

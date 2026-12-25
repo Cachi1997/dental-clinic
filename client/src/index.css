@@ -29,6 +29,14 @@
   margin: 15mm;
 }
 
+/* A long document can get mixed up once it is on paper. */
+@page history {
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    font-size: 9pt;
+  }
+}
+
 @layer base {
   body {
     @apply bg-canvas text-ink antialiased print:bg-surface;

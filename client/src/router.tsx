@@ -8,6 +8,7 @@ import { SchedulePage } from './modules/appointments/SchedulePage'
 import { ChangePasswordPage } from './modules/auth/ChangePasswordPage'
 import { ChairsPage } from './modules/chairs/ChairsPage'
 import { AuditLogsPage } from './modules/audit-logs/AuditLogsPage'
+import { PrintHistoryPage } from './modules/clinical-notes/PrintHistoryPage'
 import { ClinicalHistoryPage } from './modules/clinical-notes/ClinicalHistoryPage'
 import { InsurerPaymentsPage } from './modules/insurer-payments/InsurerPaymentsPage'
 import { NewInsurerPaymentPage } from './modules/insurer-payments/NewInsurerPaymentPage'
@@ -66,6 +67,10 @@ export const router = createBrowserRouter([
           {
             path: 'pacientes/:patientId/historia',
             element: <ClinicalHistoryPage />,
+          },
+          {
+            path: 'pacientes/:patientId/historia/imprimir',
+            element: <PrintHistoryPage />,
           },
           {
             path: 'pacientes/:patientId/odontograma',

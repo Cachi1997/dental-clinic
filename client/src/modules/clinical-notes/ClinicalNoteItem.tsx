@@ -1,14 +1,7 @@
-import { Link } from 'react-router'
-import {
-  attendedAt,
-  type ClinicalNote,
-  type ClinicalNoteVersion,
-} from '@dental-clinic/shared'
-import { secondaryButton, touchArea } from '../../components/button-styles'
-import { formatMoment, formatTooth } from './clinical-notes.format'
-
-const nameOf = ({ practitioner }: ClinicalNoteVersion) =>
-  `${practitioner.firstName} ${practitioner.lastName}`
+import { attendedAt, type ClinicalNote } from '@dental-clinic/shared'
+import { secondaryButton } from '../../components/button-styles'
+import { formatMoment, nameOf } from './clinical-notes.format'
+import { Correction, NoteContent } from './NoteContent'
 
 type ClinicalNoteItemProps = {
   note: ClinicalNote
@@ -58,48 +51,5 @@ export function ClinicalNoteItem({ note, onCorrect }: ClinicalNoteItemProps) {
         </div>
       )}
     </article>
-  )
-}
-
-function Correction({ note }: { note: ClinicalNoteVersion }) {
-  return (
-    <p className="wrap-anywhere">
-      Corregido el {formatMoment(note.recordedAt)} por {nameOf(note)}. Motivo:{' '}
-      {note.correctionReason}
-    </p>
-  )
-}
-
-function NoteContent({ note }: { note: ClinicalNoteVersion }) {
-  const { description, toothCode, instructions, treatmentPlanItem } = note
-
-  return (
-    <div className="mt-2 space-y-1">
-      <p className="whitespace-pre-line wrap-anywhere">{description}</p>
-      {toothCode !== null && (
-        <p>
-          <span className="text-muted">Pieza: </span>
-          {formatTooth(toothCode)}
-        </p>
-      )}
-      {instructions && (
-        <p className="whitespace-pre-line wrap-anywhere">
-          <span className="text-muted">Indicaciones: </span>
-          {instructions}
-        </p>
-      )}
-      {treatmentPlanItem && (
-        <p>
-          <span className="text-muted">Prestación: </span>
-          {treatmentPlanItem.procedure.name},{' '}
-          <Link
-            to={`/presupuestos/${treatmentPlanItem.treatmentPlanId}`}
-            className={`text-brand hover:underline ${touchArea}`}
-          >
-            presupuesto N.º {treatmentPlanItem.treatmentPlanId}
-          </Link>
-        </p>
-      )}
-    </div>
   )
 }

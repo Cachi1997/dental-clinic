@@ -45,6 +45,9 @@ export function ClinicalHistoryPage() {
             >
               Odontograma
             </Link>
+            <Link to="imprimir" className={secondaryButton}>
+              Imprimir
+            </Link>
           </div>
         }
       />
