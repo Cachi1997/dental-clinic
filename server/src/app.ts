@@ -10,6 +10,7 @@ import {
 import { authRouter } from './modules/auth/auth.routes'
 import { chairsRouter } from './modules/chairs/chairs.routes'
 import { clinicalNotesRouter } from './modules/clinical-notes/clinical-notes.routes'
+import { exportsRouter } from './modules/exports/exports.routes'
 import {
   insurerClaimsRouter,
   insurerPaymentsRouter,
@@ -49,6 +50,7 @@ app.use('/api/auth', authRouter)
 app.use('/api', requireUser)
 
 app.use('/api/audit-logs', requirePractitioner, auditLogsRouter)
+app.use('/api/exports', requirePractitioner, exportsRouter)
 app.use('/api/reports', requirePractitioner, reportsRouter)
 app.use('/api/users', requirePractitioner, usersRouter)
 app.use('/api/insurers', insurersRouter)

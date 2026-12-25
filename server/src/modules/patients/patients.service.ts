@@ -91,6 +91,22 @@ const checkPlan = async (
   return null
 }
 
+// The id decides between two patients with the same name. Without it, one could
+// appear on two pages and the other on none.
+const byName = [
+  { lastName: 'asc' },
+  { firstName: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.PatientOrderByWithRelationInput[]
+
+export const listAllPatients = async (): Promise<Patient[]> => {
+  const rows = await prisma.patient.findMany({
+    orderBy: byName,
+    include: withPlan,
+  })
+  return rows.map(toPatient)
+}
+
 // Pages start at 1.
 export const listPatients = async (
   search = '',
@@ -100,9 +116,7 @@ export const listPatients = async (
   const [rows, total] = await Promise.all([
     prisma.patient.findMany({
       where,
-      // The id decides between two patients with the same name. Without it, one
-      // could appear on two pages and the other on none.
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
+      orderBy: byName,
       include: withPlan,
       skip: (page - 1) * PATIENTS_PER_PAGE,
       take: PATIENTS_PER_PAGE,

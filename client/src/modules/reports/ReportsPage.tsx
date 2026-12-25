@@ -39,9 +39,14 @@ export function ReportsPage() {
       <PageHeader
         title="Informes"
         actions={
-          <Link to="deudas" className={secondaryButton}>
-            Deudas de pacientes
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="deudas" className={secondaryButton}>
+              Deudas de pacientes
+            </Link>
+            <Link to="exportar" className={secondaryButton}>
+              Exportar a Excel
+            </Link>
+          </div>
         }
       />
       <div className="mb-6 flex flex-wrap items-center gap-3">

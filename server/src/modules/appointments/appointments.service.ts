@@ -6,6 +6,7 @@ import {
   type DayRange,
   type DraftAppointment,
 } from '@dental-clinic/shared'
+import { readInBatches } from '../../lib/batches'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
 import { isExclusionViolation, retryIfCancelled } from '../../lib/prisma-errors'
@@ -143,6 +144,21 @@ export const listAppointments = async ({
     include: withDetails,
   })
   return rows.map(toAppointment)
+}
+
+// With the cancelled ones, from the first day of the clinic.
+export const listAllAppointments = async (): Promise<Appointment[]> => {
+  const rows = await readInBatches((after, take) =>
+    prisma.appointment.findMany({
+      where: { id: { gt: after } },
+      orderBy: { id: 'asc' },
+      take,
+      include: withDetails,
+    }),
+  )
+  return rows
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .map(toAppointment)
 }
 
 export const findAppointment = async (
