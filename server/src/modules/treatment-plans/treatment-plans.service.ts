@@ -10,6 +10,7 @@ import {
   type TreatmentPlanAnswer,
   type TreatmentPlanRevision,
 } from '@dental-clinic/shared'
+import { readInBatches } from '../../lib/batches'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
 import { findPatientCoverages } from '../insurance-plans/coverages.service'
@@ -84,12 +85,19 @@ const toTreatmentPlan = (row: TreatmentPlanRow): TreatmentPlan => ({
 export const listTreatmentPlans = async (
   patientId?: number,
 ): Promise<TreatmentPlan[]> => {
-  const rows = await prisma.treatmentPlan.findMany({
-    where: { patientId },
-    orderBy: [{ createdOn: 'desc' }, { id: 'desc' }],
-    include: withDetails,
-  })
-  return rows.map(toTreatmentPlan)
+  const rows = await readInBatches((after, take) =>
+    prisma.treatmentPlan.findMany({
+      where: { patientId, id: { gt: after } },
+      orderBy: { id: 'asc' },
+      take,
+      include: withDetails,
+    }),
+  )
+  return rows
+    .sort(
+      (a, b) => b.createdOn.getTime() - a.createdOn.getTime() || b.id - a.id,
+    )
+    .map(toTreatmentPlan)
 }
 
 export const findTreatmentPlan = async (
