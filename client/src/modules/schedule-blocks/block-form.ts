@@ -5,10 +5,10 @@ import {
   clinicMoment,
   clinicTime,
   isAllDay,
+  newScheduleBlockSchema,
   optionalDate,
   optionalId,
   optionalText,
-  type DraftScheduleBlock,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
 import { lastDay } from './schedule-blocks.format'
@@ -25,11 +25,17 @@ export const blockFormSchema = z
     startTime: z.string(),
     endTime: z.string(),
     reason: optionalText,
+    // Every week, until a day.
+    repeats: z.boolean(),
+    repeatUntil: optionalDate,
   })
   .superRefine((block, context) => {
     const report = (path: string, message: string) =>
       context.addIssue({ code: 'custom', path: [path], message })
 
+    if (block.repeats && !block.repeatUntil) {
+      report('repeatUntil', 'Elegí hasta cuándo se repite')
+    }
     if (block.isAllDay) {
       if (block.endsOn && block.endsOn < block.startsOn) {
         report('endsOn', 'No puede ser anterior al primer día')
@@ -42,23 +48,32 @@ export const blockFormSchema = z
       report('endTime', 'Tiene que ser después de la hora de inicio')
     }
   })
-  .transform(({ practitionerId, reason, ...block }): DraftScheduleBlock => {
-    const [startsAt, endsAt] = block.isAllDay
-      ? [
-          clinicMoment(block.startsOn, '00:00'),
-          clinicMoment(addDays(block.endsOn ?? block.startsOn, 1), '00:00'),
-        ]
-      : [
-          clinicMoment(block.startsOn, block.startTime),
-          clinicMoment(block.startsOn, block.endTime),
-        ]
-    return {
+  .transform(
+    ({
       practitionerId,
       reason,
-      startsAt: startsAt.toISOString(),
-      endsAt: endsAt.toISOString(),
-    }
-  })
+      ...block
+    }): z.input<typeof newScheduleBlockSchema> => {
+      const [startsAt, endsAt] = block.isAllDay
+        ? [
+            clinicMoment(block.startsOn, '00:00'),
+            clinicMoment(addDays(block.endsOn ?? block.startsOn, 1), '00:00'),
+          ]
+        : [
+            clinicMoment(block.startsOn, block.startTime),
+            clinicMoment(block.startsOn, block.endTime),
+          ]
+      return {
+        practitionerId,
+        reason,
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        repeatUntil: block.repeats ? block.repeatUntil : null,
+      }
+    },
+  )
+  // The rules of the repetition are the ones of the API.
+  .pipe(newScheduleBlockSchema)
 
 export type BlockFormValues = z.input<typeof blockFormSchema>
 
@@ -70,6 +85,8 @@ export const emptyBlock: BlockFormValues = {
   startTime: '',
   endTime: '',
   reason: '',
+  repeats: false,
+  repeatUntil: null,
 }
 
 export const toFormValues = (block: ScheduleBlock): BlockFormValues => {
@@ -84,5 +101,7 @@ export const toFormValues = (block: ScheduleBlock): BlockFormValues => {
     startTime: allDay ? '' : clinicTime(block.startsAt),
     endTime: allDay ? '' : clinicTime(block.endsAt),
     reason: block.reason ?? '',
+    repeats: false,
+    repeatUntil: null,
   }
 }

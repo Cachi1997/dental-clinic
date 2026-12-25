@@ -4,8 +4,8 @@ import { Loading, QueryError } from '../../components/QueryStatus'
 import { usePractitioners } from '../practitioners/practitioners.queries'
 import { toFormValues } from './block-form'
 import {
-  useSaveScheduleBlock,
   useScheduleBlock,
+  useUpdateScheduleBlock,
 } from './schedule-blocks.queries'
 import { ScheduleBlockForm } from './ScheduleBlockForm'
 
@@ -16,7 +16,7 @@ export function EditScheduleBlockPage() {
   const navigate = useNavigate()
   const practitioners = usePractitioners()
   const block = useScheduleBlock(id)
-  const { mutateAsync: updateBlock } = useSaveScheduleBlock(id)
+  const { mutateAsync: updateBlock } = useUpdateScheduleBlock(id)
   const { data } = block
   const failed = [block, practitioners].find(({ error }) => error)
 
@@ -29,18 +29,25 @@ export function EditScheduleBlockPage() {
       {/* The form copies the data once, when it appears, so it waits for the
           current version instead of starting from a cached one. */}
       {data && block.isFetchedAfterMount && practitioners.data ? (
-        <ScheduleBlockForm
-          practitioners={practitioners.data.filter(
-            (item) => item.isActive || item.id === data.practitioner?.id,
+        <>
+          {data.seriesId !== null && (
+            <p className="mb-5 max-w-2xl text-muted">
+              Es una semana de un bloqueo que se repite. Las demás no cambian.
+            </p>
           )}
-          defaultValues={toFormValues(data)}
-          cancelTo={LIST}
-          onSave={async (draft) => {
-            await updateBlock(draft)
-            // The list shows the appointments that the block affects.
-            await navigate(LIST, { replace: true })
-          }}
-        />
+          <ScheduleBlockForm
+            practitioners={practitioners.data.filter(
+              (item) => item.isActive || item.id === data.practitioner?.id,
+            )}
+            defaultValues={toFormValues(data)}
+            cancelTo={LIST}
+            onSave={async (draft) => {
+              await updateBlock(draft)
+              // The list shows the appointments that the block affects.
+              await navigate(LIST, { replace: true })
+            }}
+          />
+        </>
       ) : failed?.error ? (
         <QueryError
           error={failed.error}

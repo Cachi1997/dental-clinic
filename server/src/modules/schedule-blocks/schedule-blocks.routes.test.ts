@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { scheduleBlockSchema } from '@dental-clinic/shared'
+import {
+  addDays,
+  dayEnd,
+  dayStart,
+  scheduleBlockSchema,
+  today,
+} from '@dental-clinic/shared'
 import { app } from '../../app'
 import { prisma } from '../../prisma'
 import { request } from '../../test/request'
@@ -25,7 +31,7 @@ const post = (overrides: Record<string, unknown> = {}) =>
     .send({ ...holiday, ...overrides })
 
 const createBlock = async (overrides: Record<string, unknown> = {}) =>
-  asBlock((await post(overrides)).body)
+  asBlocks((await post(overrides)).body)[0]
 
 const createPractitioner = () =>
   prisma.practitioner.create({
@@ -42,13 +48,16 @@ describe('POST /api/schedule-blocks', () => {
     const response = await post({ reason: ' Feriado ' })
 
     expect(response.status).toBe(201)
-    expect(response.body).toEqual({
-      id: 1,
-      startsAt: '2027-01-07T03:00:00.000Z',
-      endsAt: '2027-01-08T03:00:00.000Z',
-      reason: 'Feriado',
-      practitioner: null,
-    })
+    expect(response.body).toEqual([
+      {
+        id: 1,
+        startsAt: '2027-01-07T03:00:00.000Z',
+        endsAt: '2027-01-08T03:00:00.000Z',
+        reason: 'Feriado',
+        seriesId: null,
+        practitioner: null,
+      },
+    ])
   })
 
   it('creates a block of a practitioner, without a reason', async () => {
@@ -79,6 +88,76 @@ describe('POST /api/schedule-blocks', () => {
       startsAt: 'Indicá cuándo empieza el bloqueo',
       endsAt: 'Indicá cuándo termina el bloqueo',
     })
+  })
+})
+
+describe('a block that repeats', () => {
+  it('saves one for each week, until that day included', async () => {
+    const response = await post({ repeatUntil: '2027-01-21' })
+    const blocks = asBlocks(response.body)
+
+    expect(response.status).toBe(201)
+    expect(blocks.map(({ startsAt }) => startsAt)).toEqual([
+      '2027-01-07T03:00:00.000Z',
+      '2027-01-14T03:00:00.000Z',
+      '2027-01-21T03:00:00.000Z',
+    ])
+    expect(blocks[0].seriesId).not.toBeNull()
+    expect(new Set(blocks.map(({ seriesId }) => seriesId)).size).toBe(1)
+  })
+
+  it('rejects a repetition that never happens', async () => {
+    const response = await post({ repeatUntil: '2027-01-13' })
+
+    expect(response.status).toBe(400)
+    expect(asErrors(response.body)).toEqual({
+      repeatUntil: 'Tiene que ser por lo menos una semana después del bloqueo',
+    })
+    expect(await prisma.scheduleBlock.count()).toBe(0)
+  })
+
+  it('changes a single week, which leaves the series', async () => {
+    const [first, second] = asBlocks(
+      (await post({ repeatUntil: '2027-01-14' })).body,
+    )
+
+    const response = await request(app)
+      .put(`${URL}/${first.id}`)
+      .send({ ...holiday, reason: 'Otro' })
+
+    expect(asBlock(response.body)).toEqual({
+      ...first,
+      reason: 'Otro',
+      seriesId: null,
+    })
+    expect(
+      asBlock((await request(app).get(`${URL}/${second.id}`)).body),
+    ).toEqual(second)
+  })
+
+  it('removes the weeks that are left, and nothing else', async () => {
+    const other = await createBlock()
+    const start = addDays(today(), -7)
+    const [past] = asBlocks(
+      (
+        await post({
+          startsAt: dayStart(start).toISOString(),
+          endsAt: dayEnd(start).toISOString(),
+          repeatUntil: addDays(today(), 14),
+        })
+      ).body,
+    )
+
+    const url = `${URL}/series/${past.seriesId}`
+    expect((await request(app).delete(url)).status).toBe(204)
+    expect(
+      await prisma.scheduleBlock.findMany({ orderBy: { id: 'asc' } }),
+    ).toMatchObject([{ id: other.id }, { id: past.id }])
+    expect((await request(app).delete(url)).status).toBe(404)
+  })
+
+  it('returns 404 for a series that is not one', async () => {
+    expect((await request(app).delete(`${URL}/series/abc`)).status).toBe(404)
   })
 })
 

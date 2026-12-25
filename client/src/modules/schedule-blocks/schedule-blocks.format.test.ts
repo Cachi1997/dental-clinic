@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { clinicMoment } from '@dental-clinic/shared'
+import { clinicMoment, repeatedTimes } from '@dental-clinic/shared'
 import {
   blockedMinutes,
   describeBlock,
+  formatSeries,
   formatWhen,
+  groupBySeries,
   touchesDay,
 } from './schedule-blocks.format'
 
@@ -26,15 +28,75 @@ describe('formatWhen', () => {
   })
 })
 
+describe('formatSeries', () => {
+  it.each([
+    [
+      range(['2027-01-07', '14:00'], ['2027-01-07', '17:00']),
+      '2027-01-28',
+      'Todos los jueves hasta el 28/01/2027, de 14:00 a 17:00',
+    ],
+    [
+      range(['2027-01-09', '00:00'], ['2027-01-10', '00:00']),
+      '2027-01-30',
+      'Todos los sábados hasta el 30/01/2027',
+    ],
+    [
+      range(['2027-01-04', '00:00'], ['2027-01-07', '00:00']),
+      '2027-01-25',
+      'Todas las semanas, de lunes a miércoles, hasta el 27/01/2027',
+    ],
+  ])('writes the weeks of %o', (block, repeatUntil, text) => {
+    expect(formatSeries(repeatedTimes({ ...block, repeatUntil }))).toBe(text)
+  })
+})
+
+describe('groupBySeries', () => {
+  it('puts the weeks of each series together', () => {
+    const block = (id: number, seriesId: string | null) => ({
+      id,
+      seriesId,
+      ...oneDay,
+      practitioner: null,
+      reason: null,
+    })
+    const groups = groupBySeries([
+      block(1, 'a'),
+      block(2, null),
+      block(3, 'b'),
+      block(4, 'a'),
+      block(5, null),
+    ])
+
+    expect(groups.map((group) => group.map(({ id }) => id))).toEqual([
+      [1, 4],
+      [2],
+      [3],
+      [5],
+    ])
+  })
+})
+
 describe('describeBlock', () => {
   it('writes the owner, the hours and the reason', () => {
     const practitioner = { id: 1, firstName: 'Laura', lastName: 'Galiano' }
 
     expect(
-      describeBlock({ id: 1, ...someHours, practitioner, reason: 'Curso' }),
+      describeBlock({
+        id: 1,
+        seriesId: null,
+        ...someHours,
+        practitioner,
+        reason: 'Curso',
+      }),
     ).toBe('Galiano, Laura · de 14:00 a 17:00 · Curso')
     expect(
-      describeBlock({ id: 1, ...oneDay, practitioner: null, reason: null }),
+      describeBlock({
+        id: 1,
+        seriesId: null,
+        ...oneDay,
+        practitioner: null,
+        reason: null,
+      }),
     ).toBe('Todo el consultorio · todo el día')
   })
 })

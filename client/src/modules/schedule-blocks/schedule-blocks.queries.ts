@@ -4,6 +4,7 @@ import {
   scheduleBlockSchema,
   today,
   type DraftScheduleBlock,
+  type NewScheduleBlock,
 } from '@dental-clinic/shared'
 import { request } from '../../lib/api'
 
@@ -38,23 +39,38 @@ const useInvalidateBlocks = () => {
   return () => queryClient.invalidateQueries({ queryKey })
 }
 
-// Without an id it creates the block; with one it updates it.
-export const useSaveScheduleBlock = (id?: number) =>
+// One for each week when it repeats.
+export const useCreateScheduleBlocks = () =>
   useMutation({
-    mutationFn: (draft: DraftScheduleBlock) =>
-      id === undefined
-        ? request(URL, scheduleBlockSchema, { method: 'POST', body: draft })
-        : request(`${URL}/${id}`, scheduleBlockSchema, {
-            method: 'PUT',
-            body: draft,
-          }),
+    mutationFn: (draft: NewScheduleBlock) =>
+      request(URL, blocksSchema, { method: 'POST', body: draft }),
     onSuccess: useInvalidateBlocks(),
   })
 
-export const useDeleteScheduleBlock = (id: number) =>
+export const useUpdateScheduleBlock = (id: number) =>
+  useMutation({
+    mutationFn: (draft: DraftScheduleBlock) =>
+      request(`${URL}/${id}`, scheduleBlockSchema, {
+        method: 'PUT',
+        body: draft,
+      }),
+    onSuccess: useInvalidateBlocks(),
+  })
+
+// A block by its id, or the weeks that are left of a series.
+export const useDeleteScheduleBlocks = (
+  target: { id: number } | { seriesId: string },
+) =>
   useMutation({
     // The answer has no content.
-    mutationFn: () => request(`${URL}/${id}`, z.null(), { method: 'DELETE' }),
+    mutationFn: () =>
+      request(
+        'id' in target
+          ? `${URL}/${target.id}`
+          : `${URL}/series/${target.seriesId}`,
+        z.null(),
+        { method: 'DELETE' },
+      ),
     // Also after an error: somebody else could have deleted it.
     onSettled: useInvalidateBlocks(),
   })

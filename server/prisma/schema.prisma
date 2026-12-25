@@ -311,12 +311,15 @@ model ScheduleBlock {
   startsAt       DateTime @map("starts_at") @db.Timestamptz
   endsAt         DateTime @map("ends_at") @db.Timestamptz
   reason         String?
+  // The same for all the weeks of a block that repeats.
+  seriesId       String?  @map("series_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   practitioner Practitioner? @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
 
   @@index([endsAt])
+  @@index([seriesId])
   @@map("schedule_blocks")
 }
 

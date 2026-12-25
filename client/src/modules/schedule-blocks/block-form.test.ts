@@ -31,16 +31,35 @@ const cases: [string, Partial<BlockFormValues>, [string, string]][] = [
 
 describe('blockFormSchema', () => {
   it.each(cases)('turns %s into two moments', (_, values, expected) => {
-    const { startsAt, endsAt } = blockFormSchema.parse({
+    const { startsAt, endsAt, repeatUntil } = blockFormSchema.parse({
       ...emptyBlock,
       ...values,
     })
 
     expect([startsAt, endsAt]).toEqual(expected)
+    expect(repeatUntil).toBeNull()
+  })
+
+  it('sends the last day only when it repeats', () => {
+    const values = {
+      ...emptyBlock,
+      startsOn: '2027-01-07',
+      repeatUntil: '2027-01-28',
+    }
+    const untilOf = (repeats: boolean) =>
+      blockFormSchema.parse({ ...values, repeats }).repeatUntil
+
+    expect(untilOf(true)).toBe('2027-01-28')
+    expect(untilOf(false)).toBeNull()
   })
 
   it.each([
     ['startsOn', {}],
+    ['repeatUntil', { startsOn: '2027-01-04', repeats: true }],
+    [
+      'repeatUntil',
+      { startsOn: '2027-01-04', repeats: true, repeatUntil: '2027-01-05' },
+    ],
     ['endsOn', { startsOn: '2027-01-04', endsOn: '2027-01-03' }],
     [
       'startTime',
@@ -72,6 +91,7 @@ describe('toFormValues', () => {
         startsAt,
         endsAt,
         reason: null,
+        seriesId: null,
         practitioner: null,
       }),
     ).toEqual({ ...emptyBlock, ...values })

@@ -1,9 +1,15 @@
 import { Router, type Response } from 'express'
-import { dayRangeSchema, draftScheduleBlockSchema } from '@dental-clinic/shared'
+import { z } from 'zod'
+import {
+  dayRangeSchema,
+  draftScheduleBlockSchema,
+  newScheduleBlockSchema,
+} from '@dental-clinic/shared'
 import { parseBody, parseId } from '../../lib/validation'
 import {
-  createScheduleBlock,
+  createScheduleBlocks,
   deleteScheduleBlock,
+  deleteScheduleBlockSeries,
   findScheduleBlock,
   listScheduleBlocks,
   updateScheduleBlock,
@@ -48,19 +54,20 @@ scheduleBlocksRouter.get('/:id', async (req, res) => {
   res.json(block)
 })
 
+// Returns a list: with `repeatUntil` there is a block for each week.
 scheduleBlocksRouter.post('/', async (req, res) => {
-  const { data, errors } = parseBody(draftScheduleBlockSchema, req.body)
+  const { data, errors } = parseBody(newScheduleBlockSchema, req.body)
   if (!data) {
     res.status(400).json({ errors })
     return
   }
 
-  const result = await createScheduleBlock(data)
+  const result = await createScheduleBlocks(data)
   if (!result.ok) {
     sendFailure(res, result.reason)
     return
   }
-  res.status(201).json(result.block)
+  res.status(201).json(result.blocks)
 })
 
 scheduleBlocksRouter.put('/:id', async (req, res) => {
@@ -82,6 +89,15 @@ scheduleBlocksRouter.put('/:id', async (req, res) => {
     return
   }
   res.json(result.block)
+})
+
+scheduleBlocksRouter.delete('/series/:seriesId', async (req, res) => {
+  const { data } = z.uuid().safeParse(req.params.seriesId)
+  if (!data || !(await deleteScheduleBlockSeries(data))) {
+    res.status(404).json(NOT_FOUND)
+    return
+  }
+  res.sendStatus(204)
 })
 
 scheduleBlocksRouter.delete('/:id', async (req, res) => {

@@ -1,14 +1,22 @@
+import { randomUUID } from 'node:crypto'
 import {
   dayEnd,
   dayStart,
+  repeatedTimes,
+  today,
   type DayRange,
   type DraftScheduleBlock,
+  type NewScheduleBlock,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
 import { prisma } from '../../prisma'
 import type { Prisma } from '../../generated/prisma/client'
 
 export type ScheduleBlockFailure = 'not_found' | 'practitioner_not_found'
+
+export type CreateScheduleBlocksResult =
+  | { ok: true; blocks: ScheduleBlock[] }
+  | { ok: false; reason: ScheduleBlockFailure }
 
 export type SaveScheduleBlockResult =
   | { ok: true; block: ScheduleBlock }
@@ -27,6 +35,7 @@ const toScheduleBlock = (row: ScheduleBlockRow): ScheduleBlock => ({
   startsAt: row.startsAt.toISOString(),
   endsAt: row.endsAt.toISOString(),
   reason: row.reason,
+  seriesId: row.seriesId,
   practitioner: row.practitioner,
 })
 
@@ -64,20 +73,29 @@ export const findScheduleBlock = async (
 }
 
 // A block is saved even if there are appointments at that time. They stay as
-// they are, and the reception decides what to do with each one.
-export const createScheduleBlock = async (
-  draft: DraftScheduleBlock,
-): Promise<SaveScheduleBlockResult> => {
+// they are, and the reception decides what to do with each one. When it repeats,
+// all the weeks are saved, or none of them.
+export const createScheduleBlocks = async ({
+  repeatUntil,
+  ...draft
+}: NewScheduleBlock): Promise<CreateScheduleBlocksResult> => {
   if (!(await practitionerExists(draft.practitionerId))) {
     return { ok: false, reason: 'practitioner_not_found' }
   }
-  const row = await prisma.scheduleBlock.create({
-    data: draft,
+  const seriesId = repeatUntil === null ? null : randomUUID()
+  const rows = await prisma.scheduleBlock.createManyAndReturn({
+    data: repeatedTimes({ ...draft, repeatUntil }).map((times) => ({
+      ...draft,
+      ...times,
+      seriesId,
+    })),
     include: withPractitioner,
   })
-  return { ok: true, block: toScheduleBlock(row) }
+  return { ok: true, blocks: rows.map(toScheduleBlock) }
 }
 
+// The changed week of a series is not like the others any more, so it leaves the
+// series: removing the rest does not remove it.
 export const updateScheduleBlock = async (
   id: number,
   draft: DraftScheduleBlock,
@@ -88,7 +106,7 @@ export const updateScheduleBlock = async (
   // Someone can delete the block at the same time, so the update looks for it.
   const [row] = await prisma.scheduleBlock.updateManyAndReturn({
     where: { id },
-    data: draft,
+    data: { ...draft, seriesId: null },
     include: withPractitioner,
   })
   return row
@@ -100,6 +118,15 @@ export const updateScheduleBlock = async (
 // history to keep: without it, the time is free again.
 export const deleteScheduleBlock = async (id: number) => {
   const { count } = await prisma.scheduleBlock.deleteMany({ where: { id } })
+  return count > 0
+}
+
+// The weeks that already passed stay in the schedule. It is false when there
+// were none left.
+export const deleteScheduleBlockSeries = async (seriesId: string) => {
+  const { count } = await prisma.scheduleBlock.deleteMany({
+    where: { seriesId, endsAt: { gt: dayStart(today()) } },
+  })
   return count > 0
 }
 

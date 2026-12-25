@@ -1,7 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
-import type { DraftScheduleBlock, Practitioner } from '@dental-clinic/shared'
+import {
+  repeatedTimes,
+  type NewScheduleBlock,
+  type Practitioner,
+} from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
 import { CheckboxField, SelectField, TextField } from '../../components/fields'
 import { FormActions } from '../../components/FormActions'
@@ -12,13 +16,16 @@ import { blockFormSchema, type BlockFormValues } from './block-form'
 type ScheduleBlockFormProps = {
   practitioners: Practitioner[]
   defaultValues: BlockFormValues
-  onSave: (draft: DraftScheduleBlock) => Promise<void>
+  // Only a new one. After that, each week is another block.
+  canRepeat?: boolean
+  onSave: (draft: NewScheduleBlock) => Promise<void>
   cancelTo: string
 }
 
 export function ScheduleBlockForm({
   practitioners,
   defaultValues,
+  canRepeat = false,
   onSave,
   cancelTo,
 }: ScheduleBlockFormProps) {
@@ -28,11 +35,13 @@ export function ScheduleBlockForm({
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<BlockFormValues, unknown, DraftScheduleBlock>({
+  } = useForm<BlockFormValues, unknown, NewScheduleBlock>({
     resolver: zodResolver(blockFormSchema),
     defaultValues,
   })
-  const isAllDay = useWatch({ control, name: 'isAllDay' })
+  const values = useWatch({ control }) as BlockFormValues
+  const { isAllDay, repeats } = values
+  const { data } = blockFormSchema.safeParse(values)
 
   const onSubmit = handleSubmit(async (draft) => {
     try {
@@ -106,6 +115,30 @@ export function ScheduleBlockForm({
             required
             error={errors.endTime?.message}
             {...register('endTime')}
+          />
+        </div>
+      )}
+      {canRepeat && (
+        <CheckboxField
+          label="Se repite todas las semanas"
+          {...register('repeats')}
+        />
+      )}
+      {repeats && (
+        <div className="max-w-xs">
+          <TextField
+            label="Repetir hasta el día"
+            type="date"
+            required
+            hint={
+              data
+                ? `Se van a cargar ${repeatedTimes(data).length} bloqueos, uno por semana.`
+                : 'Hasta un año.'
+            }
+            error={errors.repeatUntil?.message}
+            {...register('repeatUntil', {
+              setValueAs: (value: string | null) => value || null,
+            })}
           />
         </div>
       )}

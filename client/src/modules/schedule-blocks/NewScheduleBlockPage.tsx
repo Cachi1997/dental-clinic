@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { usePractitioners } from '../practitioners/practitioners.queries'
 import { emptyBlock } from './block-form'
-import { useSaveScheduleBlock } from './schedule-blocks.queries'
+import { useCreateScheduleBlocks } from './schedule-blocks.queries'
 import { ScheduleBlockForm } from './ScheduleBlockForm'
 
 const LIST = '/bloqueos'
@@ -11,7 +11,7 @@ const LIST = '/bloqueos'
 export function NewScheduleBlockPage() {
   const navigate = useNavigate()
   const practitioners = usePractitioners()
-  const { mutateAsync: createBlock } = useSaveScheduleBlock()
+  const { mutateAsync: createBlocks } = useCreateScheduleBlocks()
 
   return (
     <>
@@ -23,9 +23,10 @@ export function NewScheduleBlockPage() {
         <ScheduleBlockForm
           practitioners={practitioners.data.filter((item) => item.isActive)}
           defaultValues={emptyBlock}
+          canRepeat
           cancelTo={LIST}
           onSave={async (draft) => {
-            await createBlock(draft)
+            await createBlocks(draft)
             // The list shows the appointments that the block affects.
             await navigate(LIST, { replace: true })
           }}

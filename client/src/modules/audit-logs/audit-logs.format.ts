@@ -120,6 +120,7 @@ const hidden = new Set([
   'insurer_payment_id',
   'appointment_id',
   'profile_id',
+  'series_id',
   'mime_type',
   'size_bytes',
 ])
