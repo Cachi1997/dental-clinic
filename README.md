@@ -5,6 +5,10 @@
 Management system for a dental clinic: patients, appointments across multiple chairs,
 clinical notes, treatment plans and payments.
 
+![The schedule, the dental chart, a treatment plan with its payments and the monthly report](docs/demo.gif)
+
+The people and the prices in the recording are invented.
+
 > **Status:** in development. The API and the client manage patients,
 > practitioners, chairs, procedures, insurers and insurance plans, with
 > what each plan covers. The client shows the
