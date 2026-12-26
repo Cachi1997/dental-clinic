@@ -25,7 +25,13 @@ export const auditTables = [
 ] as const
 
 export const auditTableSchema = z.enum(auditTables)
-export const auditActionSchema = z.enum(['CREATE', 'UPDATE', 'DELETE'])
+export const auditActionSchema = z.enum([
+  'CREATE',
+  'UPDATE',
+  'DELETE',
+  // Somebody took a copy of the data.
+  'EXPORT',
+])
 
 // A row of the table, with the names of its columns.
 const rowSchema = z.record(
@@ -40,9 +46,11 @@ export const auditLogSchema = z.object({
   user: userSchema
     .pick({ id: true, firstName: true, lastName: true })
     .nullable(),
-  tableName: auditTableSchema,
+  // Both are null for an export of the whole clinic. The one of a patient is
+  // the copy of their clinical history.
+  tableName: auditTableSchema.nullable(),
   // What belongs to another record, such as a payment, has the id of that one.
-  recordId: idSchema,
+  recordId: idSchema.nullable(),
   action: auditActionSchema,
   oldData: rowSchema.nullable(),
   newData: rowSchema.nullable(),

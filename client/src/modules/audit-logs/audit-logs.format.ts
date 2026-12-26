@@ -47,6 +47,7 @@ export const actionLabels: Record<AuditAction, string> = {
   CREATE: 'Alta',
   UPDATE: 'Cambio',
   DELETE: 'Baja',
+  EXPORT: 'Copia',
 }
 
 const columnLabels: Record<string, string> = {
@@ -179,13 +180,17 @@ export const formatChanges = (
 
 // What the change is about, as 'Paciente: Pérez, Ana' or 'Turno N.º 3: Pérez, Ana'.
 export const formatRecord = (
-  { tableName, recordId, oldData, newData }: AuditLog,
+  { action, tableName, recordId, oldData, newData }: AuditLog,
   names: Names,
 ) => {
   const row = newData ?? oldData ?? {}
+  if (tableName === null) return 'Datos del consultorio en Excel'
+  if (action === 'EXPORT') {
+    return `Historia clínica de ${names.patient_id?.[String(recordId)] ?? `N.º ${recordId}`}`
+  }
   const label = tableLabels[tableName]
   if (tableName === 'coverages') {
-    return `${label}: ${names.insurance_plan_id?.[recordId] ?? recordId}`
+    return `${label}: ${names.insurance_plan_id?.[String(recordId)] ?? recordId}`
   }
   if (tableName === 'insurance_plans') {
     return `${label}: ${names.insurer_id?.[String(row.insurer_id)] ?? ''} ${row.code}`

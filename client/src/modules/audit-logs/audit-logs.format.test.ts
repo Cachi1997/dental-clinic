@@ -95,6 +95,14 @@ it.each<[string, Partial<AuditLog>]>([
       newData: { first_name: 'Laura', last_name: 'Galiano' },
     },
   ],
+  [
+    'Historia clínica de Pérez, Ana',
+    { action: 'EXPORT', tableName: 'patients', recordId: 1 },
+  ],
+  [
+    'Datos del consultorio en Excel',
+    { action: 'EXPORT', tableName: null, recordId: null },
+  ],
 ])('names the record %s', (title, overrides) => {
   expect(formatRecord(log(overrides), names)).toBe(title)
 })

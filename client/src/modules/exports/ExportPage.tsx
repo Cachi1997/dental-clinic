@@ -29,6 +29,9 @@ export function ExportPage() {
           tenga puede abrirlo. Guardalo en un lugar seguro y borralo cuando no
           lo necesites.
         </p>
+        <p className="text-muted">
+          En el historial de cambios queda quién lo descargó y cuándo.
+        </p>
         <button
           type="button"
           disabled={isPending}

@@ -5,7 +5,7 @@ import {
   clinicDate,
   today,
   type ClinicalNote,
-  type Patient,
+  type HistoryExport,
   type ToothRecord,
 } from '@dental-clinic/shared'
 import { primaryButton } from '../../components/button-styles'
@@ -14,6 +14,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { formatDocument } from '../../lib/format-document'
+import { useHistoryExport } from '../exports/exports.queries'
 import { ChartLegend } from '../odontogram/ChartLegend'
 import { Findings } from '../odontogram/Findings'
 import {
@@ -23,27 +24,18 @@ import {
   isHealthy,
   latestRecords,
 } from '../odontogram/odontogram'
-import { useToothRecords } from '../odontogram/odontogram.queries'
 import { ToothChart } from '../odontogram/ToothChart'
 import { PatientAlert } from '../patients/PatientAlert'
 import { PatientDetails } from '../patients/PatientDetails'
-import { usePatient } from '../patients/patients.queries'
 import { formatMoment, formatTooth, nameOf } from './clinical-notes.format'
-import { useClinicalNotes } from './clinical-notes.queries'
 import { Correction, NoteContent } from './NoteContent'
 
 // The whole history of a patient as a document, for when they ask for a copy.
 // The browser can also save it as a PDF.
 export function PrintHistoryPage() {
   const id = Number(useParams().patientId)
-  const patient = usePatient(id)
-  const notes = useClinicalNotes(id)
-  const records = useToothRecords(id)
-  const queries = [patient, notes, records]
-  const failed = queries.find(({ error }) => error)
-  const isReady = Boolean(patient.data && notes.data && records.data)
-  const name =
-    patient.data && `${patient.data.lastName}, ${patient.data.firstName}`
+  const { data, error, isFetching, refetch } = useHistoryExport(id)
+  const name = data && `${data.patient.lastName}, ${data.patient.firstName}`
 
   return (
     <div className="print:[page:history]">
@@ -52,11 +44,9 @@ export function PrintHistoryPage() {
         title={name ? `Historia clínica de ${name}` : 'Historia clínica'}
         back={{ to: `/pacientes/${id}/historia`, label: 'Historia clínica' }}
         actions={
-          isReady && (
+          data && (
             <button
               type="button"
-              // What is on the screen can be from before.
-              disabled={queries.some(({ isFetching }) => isFetching)}
               onClick={() => window.print()}
               className={primaryButton}
             >
@@ -65,24 +55,21 @@ export function PrintHistoryPage() {
           )
         }
       />
-      {patient.data && notes.data && records.data ? (
+      {data ? (
         <>
           <p className="mb-6 max-w-2xl text-muted print:hidden">
             Así sale en papel. Para guardarla como archivo, elegí “Guardar como
             PDF” en la lista de impresoras. No incluye las radiografías ni los
-            demás archivos: se descargan desde “Archivos”.
+            demás archivos: se descargan desde “Archivos”. En el historial de
+            cambios queda quién abrió esta copia y cuándo.
           </p>
-          <History
-            patient={patient.data}
-            notes={notes.data}
-            records={records.data}
-          />
+          <History {...data} />
         </>
-      ) : failed?.error ? (
+      ) : error ? (
         <QueryError
-          error={failed.error}
-          isRetrying={failed.isFetching}
-          onRetry={() => void failed.refetch()}
+          error={error}
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
         />
       ) : (
         <Loading>Cargando la historia clínica…</Loading>
@@ -91,13 +78,7 @@ export function PrintHistoryPage() {
   )
 }
 
-type HistoryProps = {
-  patient: Patient
-  notes: ClinicalNote[]
-  records: ToothRecord[]
-}
-
-function History({ patient, notes, records }: HistoryProps) {
+function History({ patient, notes, records }: HistoryExport) {
   // On paper it is read from the beginning.
   const inOrder = notes.toSorted((a, b) =>
     attendedAt(a).localeCompare(attendedAt(b)),
@@ -191,7 +172,7 @@ function Note({ note }: { note: ClinicalNote }) {
   )
 }
 
-function Odontogram({ patient, records }: Omit<HistoryProps, 'notes'>) {
+function Odontogram({ patient, records }: Omit<HistoryExport, 'notes'>) {
   const latest = latestRecords(records)
 
   return (

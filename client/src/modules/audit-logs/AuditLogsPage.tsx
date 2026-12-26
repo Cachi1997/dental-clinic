@@ -18,8 +18,12 @@ import {
 } from './audit-logs.format'
 import { useAuditLogs } from './audit-logs.queries'
 
+// Another option of the same list, next to the tables.
+const EXPORTS = 'copias'
+
 export function AuditLogsPage() {
   const [params, setParams] = useSearchParams()
+  const onlyExports = params.get('tabla') === EXPORTS
   const table = auditTableSchema.safeParse(params.get('tabla')).data ?? null
   const recordId = table && params.get('registro')
   const {
@@ -30,7 +34,7 @@ export function AuditLogsPage() {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useAuditLogs({ table, recordId })
+  } = useAuditLogs({ table, recordId, onlyExports })
   const isEmpty = data?.pages.every(({ logs }) => logs.length === 0)
 
   return (
@@ -39,14 +43,15 @@ export function AuditLogsPage() {
       <div className="mb-6 flex flex-wrap items-end gap-4">
         <div className="w-full max-w-xs">
           <SelectField
-            label="Qué cambió"
+            label="Mostrar"
             required
-            value={table ?? ''}
+            value={onlyExports ? EXPORTS : (table ?? '')}
             onChange={({ target }) =>
               setParams(target.value ? { tabla: target.value } : {})
             }
           >
             <option value="">Todo</option>
+            <option value={EXPORTS}>Copias de los datos</option>
             {auditTables.map((item) => (
               <option key={item} value={item}>
                 {tableLabels[item]}

@@ -49,6 +49,7 @@ enum AuditAction {
   CREATE
   UPDATE
   DELETE
+  EXPORT
 
   @@map("audit_action")
 }
@@ -559,14 +560,16 @@ model PatientFileContent {
   @@map("patient_file_contents")
 }
 
-// Every change of the other tables. The triggers that the migration adds write
-// it, and another one rejects any change to it.
+// Every change of the other tables, which the triggers of the migrations write,
+// and every copy of the data that somebody takes, which the API writes. Another
+// trigger rejects any change to it. Only the copy of the whole clinic has no
+// record.
 model AuditLog {
   id         Int         @id @default(autoincrement())
   occurredAt DateTime    @default(now()) @map("occurred_at") @db.Timestamptz
   userId     Int?        @map("user_id")
-  tableName  String      @map("table_name")
-  recordId   Int         @map("record_id")
+  tableName  String?     @map("table_name")
+  recordId   Int?        @map("record_id")
   action     AuditAction
   oldData    Json?       @map("old_data")
   newData    Json?       @map("new_data")
