@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { Patient } from '@dental-clinic/shared'
+import { Avatar } from '../../components/Avatar'
 import { touchArea } from '../../components/button-styles'
 import { formatDocument } from '../../lib/format-document'
 import { formatPhone, formatPlan } from './patients.format'
@@ -16,7 +17,7 @@ export function PatientList({ patients }: { patients: Patient[] }) {
             <th
               key={header}
               scope="col"
-              className="border-b border-line px-4 py-3 text-sm font-medium text-muted"
+              className="border-b border-line bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark"
             >
               {header}
             </th>
@@ -33,12 +34,15 @@ export function PatientList({ patients }: { patients: Patient[] }) {
               scope="row"
               className="block font-medium wrap-anywhere md:table-cell"
             >
-              <Link
-                to={`/pacientes/${patient.id}`}
-                className={`text-brand hover:underline ${touchArea}`}
-              >
-                {patient.lastName}, {patient.firstName}
-              </Link>
+              <span className="flex items-center gap-3">
+                <Avatar person={patient} />
+                <Link
+                  to={`/pacientes/${patient.id}`}
+                  className={`text-brand hover:underline ${touchArea}`}
+                >
+                  {patient.lastName}, {patient.firstName}
+                </Link>
+              </span>
             </th>
             <td className="block text-muted tabular-nums md:table-cell md:whitespace-nowrap">
               {formatDocument(patient)}

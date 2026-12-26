@@ -5,6 +5,7 @@ import {
   type TreatmentPlan,
   type TreatmentPlanAnswer,
 } from '@dental-clinic/shared'
+import { Badge } from '../../components/Badge'
 import {
   primaryButton,
   secondaryButton,
@@ -17,7 +18,7 @@ import { formatDate } from '../../lib/format-date'
 import { AuditLink } from '../audit-logs/AuditLink'
 import { PaymentsSection } from '../payments/PaymentsSection'
 import { PlanItemsTable } from './PlanItemsTable'
-import { statusLabels, toPlanLine } from './treatment-plans.format'
+import { statusLabels, statusTones, toPlanLine } from './treatment-plans.format'
 import {
   useAnswerTreatmentPlan,
   useTreatmentPlan,
@@ -107,7 +108,9 @@ function Details({ plan }: { plan: TreatmentPlan }) {
           className={plan.status === 'VOIDED' ? undefined : 'print:hidden'}
         >
           <span ref={statusRef} role="status" tabIndex={-1}>
-            {statusLabels[plan.status]}
+            <Badge tone={statusTones[plan.status]}>
+              {statusLabels[plan.status]}
+            </Badge>
             {answeredOn && ` el ${formatDate(answeredOn)}`}
           </span>
         </Detail>

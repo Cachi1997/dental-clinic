@@ -8,6 +8,7 @@ import {
   type TreatmentPlanItem,
   type TreatmentPlanStatus,
 } from '@dental-clinic/shared'
+import type { BadgeTone } from '../../components/Badge'
 import { formatPrice } from '../../lib/price'
 
 export const statusLabels: Record<TreatmentPlanStatus, string> = {
@@ -16,6 +17,14 @@ export const statusLabels: Record<TreatmentPlanStatus, string> = {
   REJECTED: 'Rechazado',
   COMPLETED: 'Finalizado',
   VOIDED: 'Anulado',
+}
+
+export const statusTones: Record<TreatmentPlanStatus, BadgeTone> = {
+  PENDING: 'warning',
+  APPROVED: 'info',
+  REJECTED: 'danger',
+  COMPLETED: 'success',
+  VOIDED: 'neutral',
 }
 
 export type PlanLine = CoverageValues & {

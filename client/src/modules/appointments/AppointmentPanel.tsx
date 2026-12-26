@@ -6,13 +6,17 @@ import {
   type Appointment,
   type AppointmentStatus,
 } from '@dental-clinic/shared'
+import { Badge } from '../../components/Badge'
 import {
   primaryButton,
+  dangerButton,
   secondaryButton,
+  successButton,
   touchArea,
 } from '../../components/button-styles'
 import { SidePanel } from '../../components/SidePanel'
 import { AuditLink } from '../audit-logs/AuditLink'
+import type { Tone } from '../practitioners/practitioner-tones'
 import { formatPhone } from '../patients/patients.format'
 import {
   formatDay,
@@ -22,6 +26,7 @@ import {
   isCancelled,
   nextStatuses,
   statusLabels,
+  statusTones,
 } from './appointments.format'
 import { useUpdateAppointmentStatus } from './appointments.queries'
 import { editAppointmentUrl } from './schedule-url'
@@ -34,8 +39,15 @@ const actionLabels: Record<AppointmentStatus, string> = {
   CANCELLED_BY_OFFICE: 'Canceló el consultorio',
 }
 
+const statusButtons: Partial<Record<AppointmentStatus, string>> = {
+  ATTENDED: successButton,
+  NO_SHOW: dangerButton,
+}
+
 type AppointmentPanelProps = {
   appointment: Appointment
+  // The color of the practitioner.
+  tone: Tone
   // That it is outside the opening hours, or in a blocked time.
   warnings: string[]
   // The view to go back to after editing.
@@ -46,6 +58,7 @@ type AppointmentPanelProps = {
 // The details of an appointment, at the side of the schedule.
 export function AppointmentPanel({
   appointment,
+  tone,
   warnings,
   isWeek,
   onClose,
@@ -72,7 +85,13 @@ export function AppointmentPanel({
           {formatDuration(getDuration(appointment))})
         </Detail>
         <Detail label="Profesional">
-          {practitioner.lastName}, {practitioner.firstName}
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`size-3 shrink-0 rounded-full ${tone.solid}`}
+            />
+            {practitioner.lastName}, {practitioner.firstName}
+          </span>
         </Detail>
         <Detail label="Sillón">{chair.number}</Detail>
         {procedures.length > 0 && (
@@ -97,7 +116,7 @@ export function AppointmentPanel({
         </Detail>
         <Detail label="Estado">
           <span ref={statusRef} role="status" tabIndex={-1}>
-            {statusLabels[status]}
+            <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>
           </span>
         </Detail>
       </dl>
@@ -142,7 +161,7 @@ export function AppointmentPanel({
                   onSuccess: () => statusRef.current?.focus(),
                 })
               }
-              className={secondaryButton}
+              className={statusButtons[next] ?? secondaryButton}
             >
               {actionLabels[next]}
             </button>

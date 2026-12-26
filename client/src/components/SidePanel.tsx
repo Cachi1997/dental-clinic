@@ -19,7 +19,7 @@ export function SidePanel({ title, onClose, children }: SidePanelProps) {
       className="ml-auto h-dvh max-h-none w-full max-w-md bg-surface text-ink shadow-xl backdrop:bg-ink/30"
     >
       <div className="min-h-full space-y-5 p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4">
+        <div className="-mx-5 -mt-5 flex items-center justify-between gap-4 bg-brand-soft px-5 py-4 sm:-mx-6 sm:-mt-6 sm:px-6">
           <h2
             id={titleId}
             className="min-w-0 text-xl font-semibold wrap-anywhere"

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import {
   addDays,
@@ -19,7 +20,10 @@ import {
   formatOwner,
   formatWhen,
 } from '../schedule-blocks/schedule-blocks.format'
+import { toneOf } from '../practitioners/practitioner-tones'
+import { usePractitioners } from '../practitioners/practitioners.queries'
 import { useScheduleBlocks } from '../schedule-blocks/schedule-blocks.queries'
+import { PractitionerLegend } from './PractitionerLegend'
 import { formatDay, formatDays } from './appointments.format'
 import { useAppointments } from './appointments.queries'
 import { AppointmentPanel } from './AppointmentPanel'
@@ -60,7 +64,7 @@ export function SchedulePage() {
             aria-label={isWeek ? 'Semana anterior' : 'Día anterior'}
             className={secondaryButton}
           >
-            ←
+            <ChevronLeft className="my-0.5 size-5" />
           </Link>
           <Link
             to={scheduleUrl(today(), { isWeek })}
@@ -73,7 +77,7 @@ export function SchedulePage() {
             aria-label={isWeek ? 'Semana siguiente' : 'Día siguiente'}
             className={secondaryButton}
           >
-            →
+            <ChevronRight className="my-0.5 size-5" />
           </Link>
         </nav>
         <input
@@ -139,8 +143,15 @@ function Schedule({ date, dates, isWeek, selectedId, onClose }: ScheduleProps) {
   const openingProfiles = useOpeningProfiles()
   const appointments = useAppointments(from, to)
   const blocks = useScheduleBlocks(from, to)
+  const practitioners = usePractitioners()
 
-  if (chairs.data && openingProfiles.data && appointments.data && blocks.data) {
+  if (
+    chairs.data &&
+    openingProfiles.data &&
+    appointments.data &&
+    blocks.data &&
+    practitioners.data
+  ) {
     const profiles = dates.map((date) =>
       openingProfileOn(openingProfiles.data, date),
     )
@@ -152,6 +163,7 @@ function Schedule({ date, dates, isWeek, selectedId, onClose }: ScheduleProps) {
       chairs: chairs.data,
       appointments: appointments.data,
       blocks: blocks.data,
+      practitioners: practitioners.data,
     }
     const selected = appointments.data.find(
       ({ id }) => String(id) === selectedId,
@@ -187,6 +199,10 @@ function Schedule({ date, dates, isWeek, selectedId, onClose }: ScheduleProps) {
             </ul>
           </section>
         )}
+        <PractitionerLegend
+          practitioners={practitioners.data}
+          appointments={appointments.data}
+        />
         {isWeek ? (
           <WeekSchedule date={date} dates={dates} {...shown} />
         ) : (
@@ -196,6 +212,7 @@ function Schedule({ date, dates, isWeek, selectedId, onClose }: ScheduleProps) {
           <AppointmentPanel
             key={selected.id}
             appointment={selected}
+            tone={toneOf(practitioners.data, selected.practitioner.id)}
             warnings={[
               ...blocks.data
                 .filter((block) => isBlockedBy(block, selected))
@@ -220,9 +237,13 @@ function Schedule({ date, dates, isWeek, selectedId, onClose }: ScheduleProps) {
     )
   }
 
-  const failed = [chairs, openingProfiles, appointments, blocks].find(
-    ({ error }) => error,
-  )
+  const failed = [
+    chairs,
+    openingProfiles,
+    appointments,
+    blocks,
+    practitioners,
+  ].find(({ error }) => error)
   return failed?.error ? (
     <QueryError
       error={failed.error}

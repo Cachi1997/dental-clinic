@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router'
 
 type PageHeaderProps = {
@@ -19,7 +20,8 @@ export function PageHeader({ title, back, actions }: PageHeaderProps) {
           to={back.to}
           className="mb-2 inline-block text-sm text-brand hover:underline pointer-coarse:-mt-3 pointer-coarse:mb-0 pointer-coarse:py-3.5 print:hidden"
         >
-          ← {back.label}
+          <ArrowLeft className="mr-1 inline size-4 align-text-bottom" />
+          {back.label}
         </Link>
       )}
       <div className="flex flex-wrap items-center justify-between gap-4">

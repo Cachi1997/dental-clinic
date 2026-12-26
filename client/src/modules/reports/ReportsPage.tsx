@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import {
   addMonths,
@@ -8,10 +9,11 @@ import {
   type MonthlyReport,
 } from '@dental-clinic/shared'
 import { secondaryButton } from '../../components/button-styles'
+import { Badge } from '../../components/Badge'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatPrice } from '../../lib/price'
-import { statusLabels } from '../appointments/appointments.format'
+import { statusLabels, statusTones } from '../appointments/appointments.format'
 import { methodLabels } from '../payments/payments.format'
 import { Figure } from './Figure'
 import {
@@ -55,7 +57,7 @@ export function ReportsPage() {
           aria-label="Mes anterior"
           className={secondaryButton}
         >
-          ←
+          <ChevronLeft className="my-0.5 size-5" />
         </Link>
         <Link to="/informes" className={secondaryButton}>
           Este mes
@@ -65,7 +67,7 @@ export function ReportsPage() {
           aria-label="Mes siguiente"
           className={secondaryButton}
         >
-          →
+          <ChevronRight className="my-0.5 size-5" />
         </Link>
         <h2
           role="status"
@@ -169,7 +171,12 @@ function Report({ report }: { report: MonthlyReport }) {
           headers={['Estado', 'Cantidad']}
           rows={appointmentStatuses.map((status) => ({
             key: status,
-            cells: [statusLabels[status], appointments[status]],
+            cells: [
+              <Badge key={status} tone={statusTones[status]}>
+                {statusLabels[status]}
+              </Badge>,
+              appointments[status],
+            ],
           }))}
         />
       </Section>

@@ -13,15 +13,33 @@
   --color-brand: #155e63;
   --color-brand-dark: #0f474b;
   --color-brand-soft: #e3f0f0;
-  --color-canvas: #f5f7f7;
+  --color-canvas: #eff5f5;
   --color-surface: #ffffff;
   --color-line: #d8e0e0;
   --color-ink: #1b2b2d;
   --color-muted: #536668;
   --color-filled: #1f5fa8;
   --color-danger: #b3261e;
+  --color-danger-soft: #fce8e6;
+  --color-success: #1b6b34;
+  --color-success-soft: #dff3e4;
+  --color-info: #1f5fa8;
+  --color-info-soft: #e1edfb;
   --color-warning: #8a5300;
   --color-warning-soft: #fdf1d8;
+
+  /* One for each practitioner, in this order: the ones that are next to each
+     other can be told apart also by who does not see all the colors. */
+  --color-tone-1: #0c8f86;
+  --color-tone-1-soft: #d6f0ed;
+  --color-tone-2: #6a4ce2;
+  --color-tone-2-soft: #e8e3fc;
+  --color-tone-3: #e0661f;
+  --color-tone-3-soft: #fde6d8;
+  --color-tone-4: #257de0;
+  --color-tone-4-soft: #dcebfc;
+  --color-tone-5: #d1508f;
+  --color-tone-5-soft: #fbe1ec;
 }
 
 @page {

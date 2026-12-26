@@ -8,6 +8,10 @@ const base =
 export const primaryButton = `${base} bg-brand text-white hover:bg-brand-dark`
 export const secondaryButton = `${base} border border-line bg-surface text-ink hover:bg-canvas`
 
+// For what they say about a visit: that the patient came, or did not.
+export const successButton = `${base} border border-success/40 bg-success-soft text-success hover:border-success`
+export const dangerButton = `${base} border border-danger/40 bg-danger-soft text-danger hover:border-danger`
+
 // For the actions of each item of a list, where a box would be too much.
 export const textButton =
   'cursor-pointer rounded-sm py-1 text-sm font-medium text-brand hover:underline disabled:cursor-default disabled:opacity-60 pointer-coarse:inline-block pointer-coarse:min-w-12 pointer-coarse:py-3.5'

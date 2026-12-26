@@ -5,10 +5,11 @@ import {
   planTotals,
   type TreatmentPlan,
 } from '@dental-clinic/shared'
+import { Badge } from '../../components/Badge'
 import { Loading, QueryError } from '../../components/QueryStatus'
 import { formatDate } from '../../lib/format-date'
 import { formatPrice } from '../../lib/price'
-import { statusLabels } from './treatment-plans.format'
+import { statusLabels, statusTones } from './treatment-plans.format'
 import { useTreatmentPlans } from './treatment-plans.queries'
 
 type TreatmentPlanListProps = {
@@ -48,14 +49,15 @@ export function TreatmentPlanList({
               className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 -outline-offset-2 hover:bg-canvas"
             >
               <span className="min-w-0 wrap-anywhere">
-                <span className="font-medium">
+                <span className="mr-2 font-medium">
                   {patientId === undefined
                     ? `${patient.lastName}, ${patient.firstName}`
                     : `Presupuesto N.º ${id}`}
                 </span>
+                <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>
                 <span className="block text-sm text-muted">
                   {patientId === undefined && `N.º ${id} · `}
-                  {formatDate(createdOn)} · {statusLabels[status]}
+                  {formatDate(createdOn)}
                 </span>
               </span>
               <Amount plan={plan} />

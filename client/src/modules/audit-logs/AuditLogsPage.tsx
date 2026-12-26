@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import {
   auditTableSchema,
@@ -134,7 +135,7 @@ function Entry({ log, names }: { log: AuditLog; names: AuditPage['names'] }) {
                 <>
                   <span className="sr-only">antes </span>
                   <del className="no-underline">{before ?? 'vacío'}</del>
-                  <span aria-hidden="true"> → </span>
+                  <ArrowRight className="mx-1.5 inline size-3.5 text-muted" />
                   <span className="sr-only">, ahora </span>
                   <ins className="font-medium no-underline">
                     {after ?? 'vacío'}

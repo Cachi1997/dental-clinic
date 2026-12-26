@@ -7,6 +7,7 @@ import {
   type Appointment,
   type Chair,
   type OpeningProfile,
+  type Practitioner,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
 import { mergeRanges, openRangesOn } from '../opening-profiles/open-ranges'
@@ -26,6 +27,7 @@ type WeekScheduleProps = {
   chairs: Chair[]
   appointments: Appointment[]
   blocks: ScheduleBlock[]
+  practitioners: Practitioner[]
 }
 
 // The days side by side, each one with a column per chair. The cancelled
@@ -37,6 +39,7 @@ export function WeekSchedule({
   chairs,
   appointments,
   blocks,
+  practitioners,
 }: WeekScheduleProps) {
   const chosenRef = useRef<HTMLDivElement>(null)
 
@@ -106,6 +109,7 @@ export function WeekSchedule({
                     (item) => item.chair.id === chair.id,
                   )}
                   blocks={blocks.filter((block) => touchesDay(block, day.date))}
+                  practitioners={practitioners}
                   visible={visible}
                 />
               ))}

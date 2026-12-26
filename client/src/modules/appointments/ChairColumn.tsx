@@ -1,13 +1,14 @@
 import { useId } from 'react'
+import { Check, TriangleAlert, X } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   APPOINTMENT_STEP_MINUTES,
   formatMinutes,
   isBlockedBy,
   type Appointment,
-  type AppointmentStatus,
   type Chair,
   type OpeningProfile,
+  type Practitioner,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
 import {
@@ -16,6 +17,7 @@ import {
   type MinuteRange,
 } from '../opening-profiles/open-ranges'
 import { outsideHoursReasons } from '../opening-profiles/outside-hours'
+import { toneOf, type Tone } from '../practitioners/practitioner-tones'
 import { blockedMinutes } from '../schedule-blocks/schedule-blocks.format'
 import { formatTimeRange, statusLabels } from './appointments.format'
 import {
@@ -37,6 +39,8 @@ type ChairColumnProps = {
   appointments: Appointment[]
   // The ones that take some time of that day.
   blocks: ScheduleBlock[]
+  // To know the color of each one.
+  practitioners: Practitioner[]
   // The parts of the day to show.
   visible: MinuteRange[]
   // In the week the columns are narrower and lower.
@@ -50,6 +54,7 @@ export function ChairColumn({
   openingProfiles,
   appointments,
   blocks,
+  practitioners,
   visible,
   isWeek = false,
 }: ChairColumnProps) {
@@ -72,7 +77,9 @@ export function ChairColumn({
       <h2
         id={titleId}
         className={`flex items-center justify-center border-b border-line ${
-          isWeek ? 'h-7 text-xs text-muted' : 'h-11 font-medium'
+          isWeek
+            ? 'h-7 text-xs text-muted'
+            : 'h-11 bg-brand-soft font-medium text-brand-dark'
         }`}
       >
         Sillón {chair.number}
@@ -125,6 +132,7 @@ export function ChairColumn({
               key={appointment.id}
               date={date}
               appointment={appointment}
+              tone={toneOf(practitioners, appointment.practitioner.id)}
               mark={
                 blocks.some((block) => isBlockedBy(block, appointment))
                   ? 'Horario bloqueado'
@@ -142,21 +150,22 @@ export function ChairColumn({
   )
 }
 
-const blockStyles: Partial<Record<AppointmentStatus, string>> = {
-  SCHEDULED: 'border-brand bg-brand-soft',
-  ATTENDED: 'border-muted bg-canvas',
-  NO_SHOW: 'border-danger bg-canvas',
-}
+// As high as the letters next to it.
+const iconStyle = 'mr-1 inline size-[1.1em] align-[-0.15em]'
+
+// Filled while it is ahead, and white once it is known what happened.
 
 function AppointmentBlock({
   date,
   appointment,
+  tone,
   mark,
   visible,
   isWeek,
 }: {
   date: string
   appointment: Appointment
+  tone: Tone
   // What is wrong with its time, if anything.
   mark: string | null
   visible: MinuteRange[]
@@ -168,13 +177,10 @@ function AppointmentBlock({
   const { top, height } = place(range, visible, step)
   const duration = range.end - range.start
   const name = `${patient.lastName}, ${patient.firstName}`
-  const details = [
-    status !== 'SCHEDULED' && statusLabels[status],
-    formatTimeRange(appointment),
-    practitioner.lastName,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const details = `${formatTimeRange(appointment)} · ${practitioner.lastName}`
+  const happened = status === 'ATTENDED' || status === 'NO_SHOW'
+  const statusColor = status === 'ATTENDED' ? 'text-success' : 'text-danger'
+  const StatusIcon = status === 'ATTENDED' ? Check : X
 
   return (
     // A pixel on each side separates it from the ones before and after.
@@ -184,7 +190,9 @@ function AppointmentBlock({
     >
       <Link
         to={scheduleUrl(date, { isWeek, appointmentId: appointment.id })}
-        title={[name, mark, details].filter(Boolean).join(' · ')}
+        title={[name, mark, statusLabels[status], details]
+          .filter(Boolean)
+          .join(' · ')}
         className={`h-full overflow-hidden rounded-sm border-l-4 hover:brightness-95 ${
           isWeek
             ? `block px-1 text-xs ${duration < 30 ? 'leading-[1.1875rem]' : 'pt-0.5'}`
@@ -194,15 +202,21 @@ function AppointmentBlock({
                   ? 'flex items-center gap-2'
                   : 'block py-1 leading-5'
               }`
-        } ${blockStyles[status] ?? ''}`}
+        } ${tone.border} ${happened ? 'border-y border-r border-y-line border-r-line bg-surface' : tone.soft}`}
       >
         {isWeek ? (
           <>
             <p className="truncate font-medium">
               {mark && (
                 <span className="text-warning">
-                  <span aria-hidden="true">⚠ </span>
+                  <TriangleAlert className={iconStyle} />
                   <span className="sr-only">{mark}: </span>
+                </span>
+              )}
+              {happened && (
+                <span className={statusColor}>
+                  <StatusIcon className={iconStyle} />
+                  <span className="sr-only">{statusLabels[status]}: </span>
                 </span>
               )}
               {name}
@@ -217,7 +231,17 @@ function AppointmentBlock({
             <p className="max-w-full shrink-0 truncate font-medium">{name}</p>
             <p className={`text-muted ${duration < 45 ? 'truncate' : ''}`}>
               {mark && (
-                <span className="font-medium text-warning">{mark} · </span>
+                <span className="font-medium text-warning">
+                  <TriangleAlert className={iconStyle} />
+                  {mark} ·{' '}
+                </span>
+              )}
+              {happened && (
+                <span className={`font-medium ${statusColor}`}>
+                  <StatusIcon className={iconStyle} />
+                  {statusLabels[status]}
+                  {' · '}
+                </span>
               )}
               {details}
             </p>

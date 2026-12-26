@@ -5,6 +5,7 @@ import {
   type Appointment,
   type Chair,
   type OpeningProfile,
+  type Practitioner,
   type ScheduleBlock,
 } from '@dental-clinic/shared'
 import { touchArea } from '../../components/button-styles'
@@ -22,6 +23,7 @@ type DayScheduleProps = {
   appointments: Appointment[]
   // The ones that take some time of that day.
   blocks: ScheduleBlock[]
+  practitioners: Practitioner[]
 }
 
 // One column per chair.
@@ -31,6 +33,7 @@ export function DaySchedule({
   chairs,
   appointments,
   blocks,
+  practitioners,
 }: DayScheduleProps) {
   const open = openRangesOn(openingProfiles, date)
   // Cancelled appointments free their time, so another one can take their place
@@ -59,6 +62,7 @@ export function DaySchedule({
               openingProfiles={openingProfiles}
               appointments={active.filter((item) => item.chair.id === chair.id)}
               blocks={blocks}
+              practitioners={practitioners}
               visible={visible}
             />
           ))}

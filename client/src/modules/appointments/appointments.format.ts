@@ -5,6 +5,7 @@ import {
   type Appointment,
   type AppointmentStatus,
 } from '@dental-clinic/shared'
+import type { BadgeTone } from '../../components/Badge'
 
 export const statusLabels: Record<AppointmentStatus, string> = {
   SCHEDULED: 'Programado',
@@ -12,6 +13,14 @@ export const statusLabels: Record<AppointmentStatus, string> = {
   CANCELLED_BY_PATIENT: 'Cancelado por el paciente',
   CANCELLED_BY_OFFICE: 'Cancelado por el consultorio',
   NO_SHOW: 'Ausente',
+}
+
+export const statusTones: Record<AppointmentStatus, BadgeTone> = {
+  SCHEDULED: 'info',
+  ATTENDED: 'success',
+  CANCELLED_BY_PATIENT: 'neutral',
+  CANCELLED_BY_OFFICE: 'neutral',
+  NO_SHOW: 'danger',
 }
 
 export const isCancelled = ({ status }: Pick<Appointment, 'status'>) =>

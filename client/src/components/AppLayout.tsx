@@ -1,39 +1,33 @@
-import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Menu, X } from 'lucide-react'
+import { Outlet } from 'react-router'
 import type { User } from '@dental-clinic/shared'
-import { useLogout } from '../modules/auth/auth.queries'
 import { RequireSession } from '../modules/auth/RequireSession'
-import { secondaryButton } from './button-styles'
-
-const links = [
-  { to: '/agenda', label: 'Agenda' },
-  { to: '/pacientes', label: 'Pacientes' },
-  { to: '/presupuestos', label: 'Presupuestos' },
-  { to: '/profesionales', label: 'Profesionales' },
-  { to: '/sillones', label: 'Sillones' },
-  { to: '/horarios', label: 'Horarios' },
-  { to: '/bloqueos', label: 'Bloqueos' },
-  { to: '/prestaciones', label: 'Prestaciones' },
-  { to: '/obras-sociales', label: 'Obras sociales' },
-]
-
-// The API also rejects the others: hiding the link is not what protects it.
-const practitionerLinks = [
-  { to: '/informes', label: 'Informes' },
-  { to: '/usuarios', label: 'Usuarios' },
-  { to: '/cambios', label: 'Historial de cambios' },
-]
+import { MainMenu } from './MainMenu'
+import { Modal } from './Modal'
 
 export function AppLayout() {
   return <RequireSession>{(user) => <Layout user={user} />}</RequireSession>
 }
 
-// The menu opens with a button at the top, or is a sidebar where it fits.
+const iconButton =
+  'cursor-pointer rounded-md p-2 hover:bg-white/10 pointer-coarse:p-3'
+
+// The menu is a sidebar where it fits. Otherwise a button at the top opens it
+// over the page.
 function Layout({ user }: { user: User }) {
-  // Only matters when it is not a sidebar.
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const items =
-    user.role === 'PRACTITIONER' ? [...links, ...practitionerLinks] : links
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+
+  // Turning a tablet can make room for the sidebar, which hides the button.
+  useEffect(() => {
+    if (!isMenuOpen) return
+    const closeIfSidebar = () => {
+      if (menuButtonRef.current?.offsetParent === null) setIsMenuOpen(false)
+    }
+    window.addEventListener('resize', closeIfSidebar)
+    return () => window.removeEventListener('resize', closeIfSidebar)
+  }, [isMenuOpen])
 
   return (
     <div className="min-h-dvh sidebar:grid sidebar:grid-cols-[15rem_1fr] print:block">
@@ -44,53 +38,30 @@ function Layout({ user }: { user: User }) {
         Ir al contenido
       </a>
 
-      <header className="print:hidden border-b border-line bg-surface px-4 py-3 sidebar:border-r sidebar:border-b-0 sidebar:py-6">
-        <div className="sidebar:sticky sidebar:top-6">
-          <div className="flex items-center justify-between gap-4">
-            <p className="flex items-center gap-3 font-semibold sidebar:px-2">
-              <img src="/favicon.svg" alt="" className="size-8" />
-              Consultorio odontológico
-            </p>
+      <header className="bg-brand-dark text-white print:hidden [&_:focus-visible]:outline-white">
+        {/* On a low screen the sidebar scrolls apart from the page. */}
+        <div className="px-4 py-2 [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin] sidebar:sticky sidebar:top-0 sidebar:max-h-dvh sidebar:overflow-y-auto sidebar:py-6">
+          <div className="flex items-center gap-2">
             <button
+              ref={menuButtonRef}
               type="button"
-              aria-expanded={isMenuOpen}
-              aria-controls="menu"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className={`sidebar:hidden ${secondaryButton}`}
+              aria-label="Abrir el menú"
+              aria-haspopup="dialog"
+              onClick={() => setIsMenuOpen(true)}
+              className={`-ml-2 sidebar:hidden ${iconButton}`}
             >
-              Menú
+              <Menu className="size-6" />
             </button>
+            <Brand />
           </div>
-
-          <div
-            id="menu"
-            className={isMenuOpen ? undefined : 'hidden sidebar:block'}
-          >
-            <nav aria-label="Principal" className="mt-3 sidebar:mt-8">
-              <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 sidebar:flex sidebar:flex-col">
-                {items.map(({ to, label }) => (
-                  <li key={to}>
-                    <NavLink
-                      to={to}
-                      onClick={() => setIsMenuOpen(false)}
-                      className={({ isActive }) =>
-                        `block rounded-md px-3 py-2 pointer-coarse:py-3 ${
-                          isActive
-                            ? 'bg-brand-soft font-medium text-brand-dark'
-                            : 'text-muted hover:bg-canvas hover:text-ink'
-                        }`
-                      }
-                    >
-                      {label}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <UserMenu user={user} onLeave={() => setIsMenuOpen(false)} />
+          <div className="mt-6 hidden sidebar:block">
+            <MainMenu user={user} />
           </div>
         </div>
       </header>
+      {isMenuOpen && (
+        <MenuDrawer user={user} onClose={() => setIsMenuOpen(false)} />
+      )}
 
       <main id="content" tabIndex={-1} className="min-w-0 outline-none">
         <div className="mx-auto max-w-5xl has-data-wide:max-w-none px-4 py-6 sidebar:px-8 sidebar:py-10 print:max-w-none print:p-0">
@@ -101,28 +72,41 @@ function Layout({ user }: { user: User }) {
   )
 }
 
-const menuAction =
-  'cursor-pointer text-brand hover:underline pointer-coarse:py-3.5'
-
-function UserMenu({ user, onLeave }: { user: User; onLeave: () => void }) {
-  const { mutate: logout, isPending } = useLogout()
-
+function Brand({ id }: { id?: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-sm mt-3 px-3 sidebar:mt-6 sidebar:flex-col sidebar:items-start">
-      <p className="wrap-anywhere">
-        {user.firstName} {user.lastName}
-      </p>
-      <NavLink to="/contrasena" onClick={onLeave} className={menuAction}>
-        Cambiar contraseña
-      </NavLink>
-      <button
-        type="button"
-        disabled={isPending}
-        onClick={() => logout()}
-        className={menuAction}
-      >
-        Salir
-      </button>
-    </div>
+    <p id={id} className="flex items-center gap-3 font-semibold sidebar:px-2">
+      <img
+        src="/favicon.svg"
+        alt=""
+        className="size-8 rounded-lg ring-1 ring-white/40"
+      />
+      Consultorio odontológico
+    </p>
+  )
+}
+
+// It slides in from the side of its button.
+function MenuDrawer({ user, onClose }: { user: User; onClose: () => void }) {
+  return (
+    <Modal
+      labelledBy="menu-title"
+      onClose={onClose}
+      className="mr-auto h-dvh max-h-none w-72 max-w-[85vw] [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin] bg-brand-dark text-white shadow-xl transition-transform duration-200 backdrop:bg-ink/50 motion-reduce:transition-none starting:-translate-x-full [&_:focus-visible]:outline-white"
+    >
+      <div className="min-h-full px-4 pt-2 pb-6">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <Brand id="menu-title" />
+          <button
+            type="button"
+            aria-label="Cerrar el menú"
+            onClick={onClose}
+            className={`-mr-2 ${iconButton}`}
+          >
+            <X className="size-6" />
+          </button>
+        </div>
+        <MainMenu user={user} onLeave={onClose} />
+      </div>
+    </Modal>
   )
 }
